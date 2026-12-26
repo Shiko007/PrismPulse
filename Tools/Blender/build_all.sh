@@ -12,8 +12,11 @@ run build_models.py | grep -E "^MODEL|PROBLEM"
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$root/docs/art"
-for sheet in pieces mounts monuments_a monuments_b; do
+for sheet in pieces mounts scene monuments_a monuments_b; do
   run preview.py "$sheet" "$tmp/$sheet.png" > /dev/null
   python3 "$here/sheet.py" "$tmp/$sheet.png" "$root/docs/art/$sheet.jpg" 0.3334 "$tmp/${sheet}_small.png"
 done
 cp "$tmp/pieces_small.png" "$root/docs/art/pieces_60px.png"
+mkdir -p "$root/Assets/_Game/Art/Icon" "$root/Assets/_Game/Art/Hero"
+run icon.py "$tmp/icon.png" > /dev/null
+python3 "$here/icon_finish.py" "$tmp/icon.png" "$root/Assets/_Game/Art/Icon/AppIcon.png" "$root/Assets/_Game/Art/Hero/Hero.png"

@@ -45,6 +45,7 @@ namespace PrismPulse.Art.Editor
             int[] tri = mesh.triangles;
             Vector3 min = Vector3.one * 1e9f, max = -min;
             foreach (Vector3 p in v) { Vector3 w = t.TransformPoint(p); min = Vector3.Min(min, w); max = Vector3.Max(max, w); }
+            if (model == "Pieces/Prism" && !RedIsWest(mesh)) return "exit light colours are missing or on the wrong side";
             float x = 0, z = 0, xz = 0;
             for (int i = 0; i < tri.Length; i += 3)
             {
@@ -58,6 +59,20 @@ namespace PrismPulse.Art.Editor
                 if (Mathf.Abs(got[i] - want[i]) > 0.002f)
                     return "shape differs, value " + i + " is " + got[i].ToString("F4", CultureInfo.InvariantCulture) + ", expected " + want[i].ToString("F4", CultureInfo.InvariantCulture);
             return null;
+        }
+
+        private static bool RedIsWest(Mesh mesh)
+        {
+            Color[] colors = mesh.colors;
+            Vector3[] v = mesh.vertices;
+            bool found = false;
+            for (int i = 0; i < colors.Length; i++)
+            {
+                if (colors[i].r < 0.9f || colors[i].g > 0.5f) continue;
+                if (v[i].x > -0.2f) return false;
+                found = true;
+            }
+            return found;
         }
     }
 }

@@ -21,14 +21,16 @@ def wall():
 def source():
     m = Model("Source")
     at = Matrix.Translation((0, -.075, 0))
-    m.lathe([(.235, SEAT), (.25, SEAT + .015), (.25, .43), (.215, .47), (.17, .47), (.17, .455)], "Frame", 32, matrix=at)
+    m.lathe([(.235, SEAT), (.25, SEAT + .015), (.25, .425), (.238, .448), (.21, .465), (.17, .47), (.165, .455)], "Frame", 32, matrix=at)
     m.lathe([(.155, .459), (.158, .475), (.135, .512), (.09, .535), (.04, .545), (0, .547)], "Glow", 24, 60, matrix=at)
     # nozzle: a widening box, glowing lens in front, glowing arrow on top
-    def section(y, w, z0, z1): return [Vector((-w, y, z0)), Vector((-w, y, z1)), Vector((w, y, z1)), Vector((w, y, z0))]
-    c = lambda y, w, h, b: [Vector((sx * x, y, BEAM + sz * z)) for sx, sz, x, z in
-                            ((-1, -1, w, h - b), (-1, 1, w, h - b), (-1, 1, w - b, h), (1, 1, w - b, h),
-                             (1, 1, w, h - b), (1, -1, w, h - b), (1, -1, w - b, h), (-1, -1, w - b, h))]
-    m.loft([c(.18, .075, .075, .02), c(.235, .08, .08, .02), c(.36, .15, .115, .03), c(.385, .15, .115, .03), c(.391, .144, .109, .03)],
+    def c(y, w, h, b):
+        top = [-1, -.5, 0, .5, 1]
+        return [Vector((x, y, BEAM + z)) for x, z in
+                [(-w, b - h), (-w, h - b)] + [(t * (w - b), h) for t in top] + [(w, h - b), (w, b - h)] + [(-t * (w - b), -h) for t in top]]
+    # the back follows the round body, so no gap shows
+    back = [Vector((v.x, math.sqrt(.254 ** 2 - v.x ** 2) - .075, v.z)) for v in c(0, .085, .078, .02)]
+    m.loft([back, c(.235, .08, .08, .02), c(.36, .15, .115, .03), c(.385, .15, .115, .03), c(.391, .144, .109, .03)],
            "Frame", 30)
     m.loft([c(.394, .118, .085, .025), c(.402, .118, .085, .025), c(.41, .105, .072, .02)], "Glow", 40)
     slope = math.atan2(.035, .125)
@@ -66,7 +68,7 @@ def target():
 def mirror():
     m = Model("Mirror")
     m.slab(rounded(rect(.49, .13), .012, 1), SEAT, .158, "Frame", .008, matrix=DIAG)
-    m.slab(rect(.492, .085), .161, .55, "Mirror", .009, matrix=DIAG)
+    m.slab(rect(.492, .092), .161, .55, "Mirror", .022, matrix=DIAG)
     for s in (-1, 1):
         m.lathe([(.042, SEAT), (.048, SEAT + .008), (.048, .545), (.04, .562), (.02, .572), (0, .574)], "Frame", 16,
                 matrix=DIAG @ Matrix.Translation((s * .297, 0, 0)))
@@ -76,7 +78,7 @@ def mirror():
 def flat_mirror():
     m = Model("FlatMirror")
     m.slab(rounded(rect(.50, .13), .012, 1), SEAT, .158, "Frame", .008)
-    m.slab(rect(.512, .085), .161, .55, "Mirror", .009)
+    m.slab(rect(.512, .092), .161, .55, "Mirror", .022)
     for s in (-1, 1):
         m.slab(rounded(rect(.07, .19, s * .294, 0), .012, 1), SEAT, .565, "Frame", .012)
     return m
@@ -84,12 +86,12 @@ def flat_mirror():
 
 def splitter():
     m = Model("Splitter")
-    h, c = .245, .012
+    h = .245
     m.slab(rounded(rect(.50, .50), .05, 2), SEAT, .15, "Frame", .008)
-    a = h - c * 1.5
+    a = h - .036
     m.slab([(-h, -a), (a, h), (-h, h)], .154, .545, "Glass", .008, 5)
     m.slab([(h, a), (-a, -h), (h, -h)], .154, .545, "Glass", .008, 5)
-    m.slab(rect(.655, .018), .154, .578, "Mirror", .003, matrix=DIAG)
+    m.slab(rect(.655, .042), .154, .58, "Mirror", .010, matrix=DIAG)
     t, e = .044, .05
     L = [(-h, -h + e), (-h + t, -h + e + t), (-h + t, h - t), (h - e - t, h - t), (h - e, h), (-h, h)]
     m.slab(L, .549, .572, "Frame", .006, 5)
@@ -150,14 +152,16 @@ def wedge():
 
 def fiber():
     m = Model("Fiber")
-    m.lathe([(.11, SEAT), (.12, SEAT + .008), (.12, .40), (.10, .425), (0, .425)], "Frame", 18)
-    m.torus(.212, .037, .161, "Glass", 21, 6)
-    m.torus(.294, .037, .161, "Glass", 24, 6)
-    m.torus(.253, .037, .230, "Glow", 24, 6)
+    m.lathe([(.11, SEAT), (.12, SEAT + .008), (.12, .40), (.10, .425), (0, .425)], "Frame", 16)
+    m.torus(.212, .037, .161, "Glass", 18, 6)
+    m.torus(.294, .037, .161, "Glass", 22, 6)
+    m.torus(.253, .037, .230, "Glow", 20, 6)
     to_north = Matrix.Translation((0, 0, BEAM)) @ Matrix.Rotation(math.radians(-90), 4, 'X')
     m.lathe([(.05, .125), (.056, .131), (.056, .285), (.085, .335), (.13, .375), (.135, .385), (.135, .40), (.128, .407), (.108, .407),
              (.085, .375), (.06, .345), (0, .345)], "Frame", 18, 35, matrix=to_north)
-    m.lathe([(.05, .349), (.074, .374), (.074, .378), (.04, .388), (0, .39)], "Glow", 16, 40, matrix=to_north)
+    m.lathe([(.05, .349), (.074, .374), (.074, .378), (.04, .388), (0, .39)], "Glow", 14, 40, matrix=to_north)
+    rim = lambda r, y: [Vector((v.x, v.y, y)) for v in circle(r, 18)]
+    m.closed([rim(.138, .374), rim(.147, .378), rim(.147, .400), rim(.138, .404)], "Glow", 50, to_north)
     return m
 
 

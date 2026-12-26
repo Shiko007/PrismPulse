@@ -1,4 +1,4 @@
-"""Contact sheets from the game camera: blender -b --factory-startup --python preview.py -- <pieces|mounts|monuments|lit> <out.png>"""
+"""Contact sheets from the game camera: blender -b --factory-startup --python preview.py -- <pieces|mounts|scene|monuments_a|monuments_b> <out.png>"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pp_lib import *
@@ -32,7 +32,7 @@ def dress(ob, color, lit=True, ring=.35):
         n = {"Frame": lambda: material("Frame_", (.035, .04, .065), .8, .38), "Stone": lambda: material("Stone_", (.028, .032, .06), 0, .62),
              "Mirror": lambda: material("Mirror_", (.85, .88, .95), 1, .12),
              "Glass": lambda: material("Glass_%s%d" % (color, lit), tuple(.25 + .75 * x for x in c) if color == "white" else c, 0, .06, .30 if color == "white" else .55, .12 if lit else .02),
-             "Glow": lambda: material("Glow_%s%s%s%s" % (color, lit, has, ring), c, 0, .4, 1, (2.2 if lit else ring), has)}[s]()
+             "Glow": lambda: material("Glow_%s%s%s%s" % (color, lit, has, ring), c, 0, .4, 1, (1.15 if lit else ring), has)}[s]()
         ob.data.materials[i] = n
     return ob
 
@@ -81,12 +81,46 @@ KIND_COLOR = dict(Wall="white", Source="red", Target="green", Mirror="white", Fl
 
 def beam(color, a, b):
     m = Model("beam"); m.sweep([a, b], .022, "Glow", 8)
-    o = m.build(); o.data.materials[0] = material("Beam_" + color, COL[color], glow=3.0); return o
+    o = m.build(); o.data.materials[0] = material("Beam_" + color, COL[color], glow=1.3); return o
+
+
+# a small solved board: (piece, x, y, rotation, colour, mount) and beams (colour, points)
+SCENE = [("Source", 0, 1, 1, "white", "MountFixed"), ("Splitter", 1, 1, 0, "white", "MountTurn"), ("Prism", 1, 3, 0, "white", "MountCarryTurn"),
+         ("Target", 0, 3, 0, "red", "MountFixed"), ("Filter", 1, 4, 0, "green", "MountCarry"), ("Target", 1, 5, 0, "green", "MountFixed"),
+         ("Mirror", 2, 3, 0, "white", "MountTurn"), ("Target", 2, 5, 0, "blue", "MountFixed"), ("Dichroic", 3, 1, 0, "cyan", "MountTurn"),
+         ("Mirror", 4, 1, 1, "white", "MountTurn"), ("Target", 4, 0, 0, "red", "MountFixed"), ("Fiber", 3, 3, 2, "yellow", "MountFixed"),
+         ("Fiber", 4, 3, 0, "yellow", "MountTurn"), ("Target", 4, 5, 0, "cyan", "MountFixed"), ("Wall", 0, 5, 0, "white", None),
+         ("Wedge", 1, 0, 0, "white", "MountCarry"), ("FlatMirror", 2, 0, 0, "white", "MountTurn"), ("Wall", 3, 4, 0, "white", None)]
+BEAMS = [("white", (0, 1), (3, 1)), ("red", (3, 1), (4, 1)), ("white", (1, 1), (1, 3)), ("red", (1, 3), (0, 3)), ("green", (1, 3), (1, 5)), ("blue", (1, 3), (2, 3)),
+         ("blue", (2, 3), (2, 5)), ("cyan", (3, 1), (3, 3)), ("cyan", (4, 3), (4, 5)), ("red", (4, 1), (4, 0))]
+
+
+def scene(protos):
+    t, so = dress(board.BOARD["Tile"]().build(), "white", False), dress(board.BOARD["Socket"]().build(), "white", False, .5)
+    e, k = [dress(board.BOARD[n]().build(), "white", False) for n in ("Edge", "Corner")]
+    protos += [t, so, e, k]
+    for x in range(5):
+        copy(e, x, 0, 2); copy(e, x, 5, 0)
+        for y in range(6): copy(t, x, y)
+    for y in range(6): copy(e, 0, y, 3); copy(e, 4, y, 1)
+    for x, y, r in ((4, 5, 0), (4, 0, 1), (0, 0, 2), (0, 5, 3)): copy(k, x, y, r)
+    copy(so, 2, 2)
+    for kind, x, y, r, c, mount in SCENE:
+        o = dress(pieces.PIECES[kind]().build(), c); protos.append(o); copy(o, x, y, r)
+        if mount:
+            o = dress(board.MOUNTS[mount]().build(), "white", False, .25); protos.append(o); copy(o, x, y)
+            if "Carry" in mount: copy(so, x, y)
+    for c, a, b in BEAMS: beam(c, (*a, BEAM), (*b, BEAM))
+    studio(1000, 1240, 68, (2, 2.45, .1), 6.0)
 
 
 def main(what, out):
     reset()
-    if what in ("pieces", "mounts"):
+    if what == "scene":
+        protos = []
+        scene(protos)
+        for p in protos: bpy.data.objects.remove(p)
+    elif what in ("pieces", "mounts"):
         t = dress(board.BOARD["Tile"]().build(), "white", False)
         ms = {k: dress(f().build(), "white", False) for k, f in board.MOUNTS.items()}
         so = dress(board.BOARD["Socket"]().build(), "white", False, 1.2)

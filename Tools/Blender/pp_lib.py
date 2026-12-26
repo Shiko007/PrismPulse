@@ -125,6 +125,7 @@ class Model:
         p = ccw(outline)
         at = lambda q, z: [Vector((v.x, v.y, z)) for v in q]
         steps = [(bevel * (1 - math.sin(math.pi / 2 * k / seg)), bevel * (1 - math.cos(math.pi / 2 * k / seg))) for k in range(seg + 1)]
+        if bevel <= 0: return self.loft([at(p, z0), at(p, z1)], slot, smooth, matrix, color)
         rings = [at(inset(p, i), z0 + h) for i, h in steps] if bottom else [at(p, z0)]
         rings += [at(inset(p, i), z1 - h) for i, h in reversed(steps)]
         self.loft(rings, slot, smooth, matrix, color)
@@ -214,21 +215,22 @@ class Model:
             fs = [f for f in bm.faces if f[part] == p]
             vol = sum(f.calc_center_median().dot(f.normal) * f.calc_area() for f in fs)
             if vol < 0: bmesh.ops.reverse_faces(bm, faces=fs)
-        bmesh.ops.triangulate(bm, faces=bm.faces, quad_method='SHORT_EDGE', ngon_method='BEAUTY')
-        bad = [f for f in bm.faces if f.calc_area() < 1e-9]
-        if bad: bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)
+        # Corner normals come from the whole polygons, so the way they are cut into triangles never shows in the shading.
         bm.normal_update()
-        normals = []
-        area = {f: f.calc_area() for f in bm.faces}
+        source = bm.faces.layers.int.new("source")
+        area, corner = {f: f.calc_area() for f in bm.faces}, {}
+        for i, f in enumerate(bm.faces):
+            f[source] = i
+            limit = math.cos(math.radians(f[ang])) - 1e-6
+            for v in f.verts:
+                n = Vector()
+                for g in v.link_faces:
+                    if g.normal.dot(f.normal) >= limit: n += g.normal * area[g]
+                corner[i, v] = (n if n.length > 0 else f.normal).normalized()
+        bmesh.ops.triangulate(bm, faces=bm.faces, quad_method='SHORT_EDGE', ngon_method='BEAUTY')
         bm.faces.sort(key=lambda f: f.material_index)
         bm.faces.index_update()
-        for f in bm.faces:
-            limit = math.cos(math.radians(f[ang]))
-            for l in f.loops:
-                n = Vector()
-                for g in l.vert.link_faces:
-                    if g.normal.dot(f.normal) >= limit - 1e-6: n += g.normal * area[g]
-                normals.append((n if n.length > 0 else f.normal).normalized())
+        normals = [corner[f[source], l.vert] for f in bm.faces for l in f.loops]
         me = bpy.data.meshes.new(self.name)
         for s in used: me.materials.append(slot_material(s))
         bm.to_mesh(me); bm.free()
