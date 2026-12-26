@@ -54,6 +54,8 @@ namespace PrismPulse.Core.Generation
         public int RateLimit = 1200;
         /// <summary>Total work in positions before the best result so far is returned.</summary>
         public int WorkLimit = 110000;
+        /// <summary>The work is shared by at least this many fresh starts.</summary>
+        public int Attempts = 2;
         /// <summary>Stop trying again once the fit is this good (0 is about perfect).</summary>
         public int GoodEnough = -120;
 
@@ -61,17 +63,23 @@ namespace PrismPulse.Core.Generation
         public static ulong DailySeed(DateTime utcDate) =>
             Rng.Hash((ulong)(utcDate.Year * 10000 + utcDate.Month * 100 + utcDate.Day) ^ 0x5052_4953_4D44_4159UL);
 
-        /// <summary>The daily puzzle of a UTC date: a different optic every day of a ten-day cycle, medium to hard.</summary>
+        /// <summary>
+        /// The daily puzzle of a UTC date: a different optic every day of a nine-day round, medium to hard.
+        /// Any seed gives the same board; use <see cref="DailySeed"/> all the same.
+        /// </summary>
         public static LevelSpec ForDaily(DateTime utcDate)
         {
             int day = (int)(utcDate.Date - new DateTime(2025, 1, 1)).TotalDays;
-            int turn = (day % 9 + 9) % 9;
+            int round = day / 9, place = day % 9;
+            if (place < 0) { place += 9; round--; }
             int[] themes = { 2, 6, 4, 8, 5, 7, 3, 9, 10 };
-            int[] levels = { 34, 44, 40, 38, 48, 42, 46, 40, 50 };
-            var spec = ForTheme(themes[turn], levels[turn], new Rng(DailySeed(utcDate)));
+            var good = SeedBank.Find(themes[place], 36, 60);
+            int pick = good.Length == 0 ? -1 : good[(round % good.Length + good.Length) % good.Length];
+            var spec = pick >= 0 ? SeedBank.Spec(pick) : Quick(ForTheme(themes[place], 40, new Rng(DailySeed(utcDate))));
+            if (pick >= 0) spec.Recipes = new[] { pick };
             spec.Id = "daily-" + utcDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
             spec.Tag = "daily";
-            return Quick(spec);
+            return spec;
         }
 
         /// <summary>Endless mode: step 0, 1, 2... climbs in waves of six and changes its optic every step.</summary>
@@ -79,25 +87,32 @@ namespace PrismPulse.Core.Generation
         {
             if (step < 0) step = 0;
             int wave = step / 6, place = step % 6;
-            int difficulty = Math.Min(30 + wave * 3 + place * 3 - (place == 5 ? 8 : 0), 62);
-            var rng = new Rng(Rng.Hash((ulong)step + 77));
-            int theme = step < 9 ? 2 + step : 2 + (step + wave) % 9;
-            var spec = ForTheme(theme, difficulty, rng);
+            int difficulty = Math.Min(28 + wave * 3 + place * 2 - (place == 5 ? 6 : 0), 62 - (place == 5 ? 6 : 0));
+            int theme = 2 + (step < 9 ? step : (step + step / 9 * 2) % 9);
+            var spec = Quick(ForTheme(theme, difficulty, new Rng(Rng.Hash((ulong)step + 77))));
+            spec.Recipes = SeedBank.Find(theme, difficulty - 4, difficulty + 4);
             spec.Id = "endless-" + step.ToString(CultureInfo.InvariantCulture);
             spec.Number = step + 1;
             spec.Tag = "endless";
-            return Quick(spec);
-        }
-
-        public static int QuickSteps = 260, QuickRate = 1200, QuickWork = 110000;
-        private static LevelSpec Quick(LevelSpec spec)
-        {
-            spec.Chapter = 0;
-            // Crowded or very regular patterns need a longer search than a phone should do.
-            if (spec.Layout == LevelLayout.Columns || spec.Layout == LevelLayout.Rows) spec.Layout = LevelLayout.Free;
-            spec.Steps = QuickSteps; spec.RateLimit = QuickRate; spec.WorkLimit = QuickWork;
             return spec;
         }
+
+        /// <summary>Limits the work to what a phone does in well under a second.</summary>
+        internal static LevelSpec Quick(LevelSpec spec)
+        {
+            spec.Chapter = 0;
+            // Very regular patterns need a longer search than a phone should do.
+            if (spec.Layout == LevelLayout.Columns || spec.Layout == LevelLayout.Rows) spec.Layout = LevelLayout.Free;
+            spec.Steps = 900;
+            spec.RateLimit = 2500;
+            spec.WorkLimit = 260000;
+            spec.Attempts = 1;
+            spec.GoodEnough = -60;
+            return spec;
+        }
+
+        /// <summary>Tried and tested seeds to choose from (indices into <see cref="SeedBank"/>), or null.</summary>
+        internal int[] Recipes;
 
         /// <summary>A spec in the style of a chapter (1 to 10) for a wanted difficulty.</summary>
         public static LevelSpec ForTheme(int chapter, int difficulty, Rng rng)

@@ -16,8 +16,36 @@ namespace PrismPulse.Core.Generation
         public static LevelData Generate(LevelSpec spec, ulong seed)
         {
             if (spec == null) throw new ArgumentNullException(nameof(spec));
-            var workshop = new Workshop(spec, seed);
-            return workshop.Run() ?? Fallback(spec, seed);
+            if (spec.Recipes == null || spec.Recipes.Length == 0) return new Workshop(spec, seed).Run() ?? Fallback(spec, seed);
+
+            // Daily and endless puzzles use seeds that were tried before release and gave good boards quickly.
+            ulong pick = Rng.Hash(seed ^ Rng.Hash((ulong)spec.Number + 0x5EEDUL));
+            int recipe = spec.Recipes[(int)(pick % (ulong)spec.Recipes.Length)];
+            var real = SeedBank.Spec(recipe);
+            real.Id = spec.Id; real.Number = spec.Number; real.Tag = spec.Tag;
+            var level = new Workshop(real, SeedBank.Seed(recipe)).Run() ?? Fallback(spec, seed);
+            return pick >> 63 == 0 ? level : HalfTurn(level);
+        }
+
+        // The same puzzle seen from the other side of the table. Every optic works the same way after a half turn.
+        private static LevelData HalfTurn(LevelData level)
+        {
+            var from = level.Start;
+            var to = new BoardState(from.Width, from.Height);
+            int last = from.Count - 1;
+            for (int i = 0; i <= last; i++)
+            {
+                to.Cells[last - i] = from.Cells[i];
+                to.Sockets[last - i] = from.Sockets[i];
+                if (!from.Cells[i].IsEmpty) to.Turn(last - i, 2);
+            }
+            for (int m = 0; m < level.Solution.Length; m++)
+            {
+                var move = level.Solution[m];
+                level.Solution[m] = move.Kind == MoveKind.Turn ? Move.Turn(last - move.From) : Move.Carry(last - move.From, last - move.To);
+            }
+            level.Start = to;
+            return level;
         }
 
         // Proven once and for all; only used if the search finds nothing at all.
@@ -168,18 +196,22 @@ namespace PrismPulse.Core.Generation
             if (now == null) return null;
             Judge(now);
             var best = now;
-            int steps = _spec.Steps;
-            for (int i = 0; i < steps && _work < _spec.WorkLimit; i++)
+            int steps = _spec.Steps, i = 0;
+            int began = _work, share = Math.Max(1, _spec.WorkLimit / Math.Max(1, _spec.Attempts));
+            while (true)
             {
+                // How far this attempt is, in 1/1000: by steps or by work, whichever is used up first.
+                int done = Math.Max(1000 * i++ / steps, (int)(1000L * (_work - began) / share));
+                if (done >= 1000) break;
                 var next = now.Clone();
                 if (!Change(next)) { _work += 2; continue; }
                 if (_rng.Chance(25)) Change(next);
                 Judge(next);
                 if (next.Score <= Bad) continue;
-                int heat = 160 * (steps - i) / steps + 1;
+                int heat = 120 * (1000 - done) / 1000 + 1;
                 if (next.Score > now.Score - _rng.Below(heat)) now = next;
                 if (now.Score > best.Score) best = now;
-                if (i > steps / 3 && best.Score > -25) break;
+                if (done > 333 && best.Score > -25) break;
             }
             return Tidy(best);
         }

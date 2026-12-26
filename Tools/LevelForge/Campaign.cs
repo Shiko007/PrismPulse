@@ -169,6 +169,7 @@ namespace PrismPulse.LevelForge
                     taken.Add(best);
                     levels.Add(best.Level);
                 }
+                if (c <= 2) Recolor(levels, teach: c == 1 ? 4 : 2);
                 for (int i = 0; i < 36; i++)
                 {
                     levels[i].Chapter = c;
@@ -177,6 +178,24 @@ namespace PrismPulse.LevelForge
                 }
                 File.WriteAllText(Path.Combine(output, $"chapter{c:00}.txt"), string.Concat(levels.Select(l => LevelCodec.Write(l) + "\n")));
                 Console.WriteLine($"{c,2} ({all.Count}): " + string.Join(" ", levels.Select(l => $"{l.Difficulty:0}")));
+            }
+        }
+
+        // Mirrors and splitters treat all colours alike, so the first chapters may wear any colours.
+        private static void Recolor(List<LevelData> levels, int teach)
+        {
+            LightColor[] single = { LightColor.White, LightColor.Cyan, LightColor.Yellow, LightColor.Magenta, LightColor.Green, LightColor.Red, LightColor.Blue };
+            LightColor[] primary = { LightColor.Red, LightColor.Green, LightColor.Blue };
+            for (int i = teach; i < levels.Count; i++)
+            {
+                var cells = levels[i].Start.Cells;
+                var used = cells.Where(x => x.Kind == PieceKind.Source).Select(x => x.Color).Distinct().ToList();
+                for (int k = 0; k < cells.Length; k++)
+                {
+                    if (cells[k].Kind != PieceKind.Source && cells[k].Kind != PieceKind.Target) continue;
+                    int which = used.IndexOf(cells[k].Color);
+                    cells[k].Color = used.Count == 1 ? single[i % 7] : primary[(which + i) % 3];
+                }
             }
         }
 
