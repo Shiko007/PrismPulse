@@ -79,7 +79,7 @@ namespace PrismPulse.Board.Editor
             l.Fx = Mat("Fx", "Fx");
             l.Ghost = Mat("Ghost", "Ghost");
             l.Spark = Mat("Spark", "Spark");
-            l.Veil = Mat("Veil", "Veil", ("_Color", new Vector4(0, 0, 0, 0.8f)));
+            l.Veil = Mat("Veil", "Veil");
         }
 
         private static Material Mat(string name, string shader, params (string, object)[] values)

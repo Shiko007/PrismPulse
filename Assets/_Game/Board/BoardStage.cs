@@ -75,14 +75,20 @@ namespace PrismPulse.Board
                 _backgroundMaterial = new Material(_background.sharedMaterial) { hideFlags = HideFlags.HideAndDontSave };
                 _background.sharedMaterial = _backgroundMaterial;
             }
-            _backgroundMaterial.SetVector(TopId, Palette.Linear(_now.Top));
-            _backgroundMaterial.SetVector(BottomId, Palette.Linear(_now.Bottom));
-            _backgroundMaterial.SetVector(GlowAId, Palette.Linear(_now.GlowA));
-            _backgroundMaterial.SetVector(GlowBId, Palette.Linear(_now.GlowB));
+            Paint(_backgroundMaterial);
             var studio = Palette.Linear(_now.Studio);
             Shader.SetGlobalVector(EnvLowId, studio * 0.10f);
             Shader.SetGlobalVector(EnvHighId, studio * 0.55f);
             Shader.SetGlobalVector(EnvBoxId, Vector4.Lerp(studio, Vector4.one, 0.55f) * 0.9f);
+        }
+
+        /// <summary>Give a material the colours of the empty stage.</summary>
+        internal void Paint(Material material)
+        {
+            material.SetVector(TopId, Palette.Linear(_now.Top));
+            material.SetVector(BottomId, Palette.Linear(_now.Bottom));
+            material.SetVector(GlowAId, Palette.Linear(_now.GlowA));
+            material.SetVector(GlowBId, Palette.Linear(_now.GlowB));
         }
 
         /// <summary>

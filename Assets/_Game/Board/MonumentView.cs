@@ -17,8 +17,8 @@ namespace PrismPulse.Board
         private const int ShardCount = 12;
         private const float Distance = 5, Swing = 38, FirstIgnite = 0.35f, IgniteStep = 0.45f, IgniteTime = 0.7f;
         private const int LevelsPerShard = 3, MaxSparks = 44, Trail = 12;
-        private const float VeilDistance = 6.3f, VeilStrength = 0.86f, VeilTime = 0.35f, RiseTime = 0.5f, FlyTime = 0.62f, FlySpread = 0.4f, SparkWait = 0.12f;
-        private static readonly int LitId = Shader.PropertyToID("_Lit"), ColorId = Shader.PropertyToID("_Color");
+        private const float VeilDistance = 6.3f, VeilTime = 0.35f, RiseTime = 0.5f, FlyTime = 0.62f, FlySpread = 0.4f, SparkWait = 0.12f;
+        private static readonly int LitId = Shader.PropertyToID("_Lit"), ColorId = Shader.PropertyToID("_Color"), AlphaId = Shader.PropertyToID("_Alpha");
 
         private readonly Material[] _shards = new Material[ShardCount], _cores = new Material[ShardCount];
         private readonly float[] _igniteAt = new float[ShardCount], _from = new float[ShardCount], _to = new float[ShardCount];
@@ -65,7 +65,7 @@ namespace PrismPulse.Board
         }
 
         /// <summary>
-        /// After a solved level: the board dims, the sculpture rises over it, and the splinters fly into its next shard.
+        /// After a solved level: the board fades away, the sculpture rises in its place, and the splinters fly into its next shard.
         /// </summary>
         /// <param name="before">Solved levels of the chapter before this one, and after it.</param>
         /// <param name="splinters">Where the glass is now on the board, with its light.</param>
@@ -166,8 +166,8 @@ namespace PrismPulse.Board
             var size = InFront(1, 1, VeilDistance) * 2.1f;
             _veil.transform.SetPositionAndRotation(view.position + view.forward * VeilDistance, view.rotation);
             _veil.transform.localScale = new Vector3(size.x, size.y, 1);
-            var theme = _stage.Theme;
-            _veilMaterial.SetVector(ColorId, Palette.Linear(Color.Lerp(theme.Bottom, theme.Top, 0.45f), VeilStrength * Mathf.SmoothStep(0, 1, _age / VeilTime)));
+            _stage.Paint(_veilMaterial);
+            _veilMaterial.SetFloat(AlphaId, Mathf.SmoothStep(0, 1, _age / VeilTime));
 
             if (_sparks.Count == 0) return;
             var goal = view.InverseTransformPoint(_shapes[_goal] != null ? _shapes[_goal].bounds.center : _model.position);
