@@ -64,3 +64,10 @@ Thumbs.db
 ignore.conf
 *.private.0
 *.private
+
+# .NET tools
+Tools/**/bin/
+Tools/**/obj/
+!Tools/**/*.csproj
+__pycache__/
+*.blend1
