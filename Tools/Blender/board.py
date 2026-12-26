@@ -1,4 +1,4 @@
-"""Mounts and board parts. Language: square + bolts = fixed, inlaid ring = turns, scalloped rim = can be carried."""
+"""Mounts and board parts. Language: square + bolts = fixed, inlaid ring = turns, scalloped rim = can be carried, circle around it = both."""
 from pp_lib import *
 
 RING_OUT, RING_IN = .362, .338
@@ -43,7 +43,13 @@ def mount_carry():
 
 
 def mount_carry_turn():
-    m = Model("MountCarryTurn"); _body(m, _scallop(), True); return m
+    """The gear with a circle around it, so that it differs at a glance from a gear that cannot turn."""
+    m = Model("MountCarryTurn"); _body(m, _scallop(), False)
+    # A plain band carries the light; a small gap keeps the teeth readable.
+    at = lambda r, z: [Vector((v.x, v.y, z)) for v in circle(r, 40)]
+    m.closed([at(.490, .026), at(.484, .050), at(.440, .050), at(.434, .026)], "Frame")
+    m.ring(circle(.477, 40), circle(.447, 40), .053, .060, "Glow", .003)
+    return m
 
 
 def tile():

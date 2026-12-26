@@ -61,7 +61,8 @@ def crossings(objects):
 def bounds(ob):
     lo, hi = extent([ob])
     out = []
-    if max(-lo.x, -lo.y, hi.x, hi.y) > .43001: out.append("wider than 0.86")
+    half = .49 if ob.name.startswith("MountCarryTurn") else .43   # its circle fills the cell
+    if max(-lo.x, -lo.y, hi.x, hi.y) > half + 1e-5: out.append("wider than %.2f" % (2 * half))
     if hi.z >= .8: out.append("too high")
     if lo.z < 0: out.append("below the floor")
     return out

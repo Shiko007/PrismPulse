@@ -58,7 +58,7 @@ Accessible: colour symbols option, reduced motion option, haptics toggle, separa
 Dark studio, deep indigo to black, matte slate board; bright neon beams with soft bloom are the brightest thing on screen.
 Pieces are clean bevelled geometry: dark metal mount plus clear or coloured glass. Read at a glance on a phone: every kind
 has its own silhouette from above. Turnable pieces have a round mount; fixed ones a square mount with small bolts; sockets are glowing rings
-and carried pieces have a gripped, scalloped mount. No flickering surfaces, no parts passing through each other.
+and carried pieces have a gripped, scalloped mount, with a lit circle around it when they also turn. No flickering surfaces, no parts passing through each other.
 Colours (sRGB): red FF3B4E, green 2EE66B, blue 3D7BFF, yellow FFD23D, magenta FF4FD8, cyan 35E0F0, white F4F7FF.
 
 ## Space and model contract

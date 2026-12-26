@@ -248,6 +248,10 @@ namespace PrismPulse.Board.Editor
             Put(b, 0, 0, PieceKind.Source, 0, LightColor.Red, 0, false);
             Put(b, 5, 0, PieceKind.Source, 0, LightColor.Blue, 0, false);
             Put(b, 3, 0, PieceKind.Target, 0, LightColor.White, 0, false);
+            // Gears that cannot turn, right under gears that can.
+            Put(b, 1, 3, PieceKind.FlatMirror, 1, LightColor.None, 0, false);
+            Put(b, 3, 3, PieceKind.Prism, 1, LightColor.None, 0, false);
+            b.Sockets[b.Index(1, 3)] = b.Sockets[b.Index(3, 3)] = true;
             b.Sockets[b.Index(1, 2)] = b.Sockets[b.Index(3, 2)] = b.Sockets[b.Index(2, 7)] = true;
             return Level(b);
         }
