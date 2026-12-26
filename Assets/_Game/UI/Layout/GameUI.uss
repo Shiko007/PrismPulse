@@ -296,9 +296,10 @@
 .landscape .levels-info { width: 270px; margin-right: 24px; }
 .landscape .levels-main { flex-grow: 1; flex-basis: 0; }
 .landscape .cell { height: 72px; }
-.landscape .home-area { left: 0; top: 60px; bottom: 0; width: 52%; }
+.landscape .home-area { left: 0; top: 64px; bottom: 32px; width: 52%; }
 .landscape .home-bottom { align-self: flex-end; width: 44%; }
-.landscape .home-fade-top, .landscape .home-fade-bottom { height: 45%; }
+/* The sculpture stands beside the text here, so nothing needs to fade over it. */
+.landscape .home-fade-top, .landscape .home-fade-bottom { display: none; }
 .landscape .home-top { justify-content: flex-start; }
 .landscape .home-title { flex-grow: 1; }
 
