@@ -1,0 +1,1 @@
+{ "name": "PrismPulse.Board.Editor", "rootNamespace": "PrismPulse.Board.Editor", "references": ["PrismPulse.Board", "PrismPulse.Core", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true }

@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ccf1fdf0ac914ab6aaa8da44fb0e41c, type: 3}
+  m_Name: PieceLibrary
+  m_EditorClassIdentifier: PrismPulse.Board::PrismPulse.Board.PieceLibrary
+  Pieces:
+  - Kind: 1
+    Prefab: {fileID: 4193097622924429759, guid: f8e8be6abfadc415890bc6eb8fbc97e8, type: 3}
+  - Kind: 2
+    Prefab: {fileID: 2595247954156790007, guid: 754214901cfb746fda8d6c72bf6bdfea, type: 3}
+  - Kind: 3
+    Prefab: {fileID: 3130139450840933868, guid: c7f6d85bcb2a04cdd8f05b3c3ffac8e3, type: 3}
+  - Kind: 4
+    Prefab: {fileID: 8870870865228415913, guid: 9e4b36f3581bf4ef8bd001ed648aad2f, type: 3}
+  - Kind: 5
+    Prefab: {fileID: 2717527402451881474, guid: 79564885c14d44f3a9d84a37cac5886d, type: 3}
+  - Kind: 6
+    Prefab: {fileID: 492944675140619955, guid: caeeb7a7e6ea741a28a79b0c1ac57f57, type: 3}
+  - Kind: 7
+    Prefab: {fileID: 911544963341442166, guid: 61dec0229975a49488cc87ed2b7f8b32, type: 3}
+  - Kind: 8
+    Prefab: {fileID: 5356964084159857540, guid: c0472d8c60eb944078f5517ab15bbe8a, type: 3}
+  - Kind: 9
+    Prefab: {fileID: 2965727998459178870, guid: d029dddec5f114b2eae7bea5e0c757dd, type: 3}
+  - Kind: 10
+    Prefab: {fileID: 1509209529573133908, guid: 0b10c1f0fb48c4dbebe6607b1125ef79, type: 3}
+  - Kind: 11
+    Prefab: {fileID: 5415179645038962091, guid: 8e22de5b2f2ab40f5b70f22cbcae4e3d, type: 3}
+  MountTurn: {fileID: 6676970781414701155, guid: cc8b95b7f7b9149aa9645e9a75d427ed, type: 3}
+  MountFixed: {fileID: 6281687660753303417, guid: 1e9fa3873cdf14ff7945d6b32abe35ae, type: 3}
+  MountCarry: {fileID: 3417745736787778726, guid: f6aa519e6821140ca94eb781e10ceaf7, type: 3}
+  MountCarryTurn: {fileID: 5357402448845307676, guid: 1204104bca56f4f09a5ecaa7e9af9297, type: 3}
+  Tile: {fileID: 1832932964279441528, guid: 8052b89dccea14e3cb90360bb423fdb3, type: 3}
+  Socket: {fileID: 5312469374821822566, guid: 2e61aa35441fc4df0b24248eb7d48500, type: 3}
+  Edge: {fileID: 6700885548576463035, guid: d199bfdca5f7e4194862fbd94cb1524d, type: 3}
+  Corner: {fileID: 2814602958050970984, guid: cd4e3199f63c04e04951c72234b24bb8, type: 3}
+  Monuments:
+  - {fileID: 8510816561610422215, guid: d73a6305147ce48878e072bfafdfce56, type: 3}
+  - {fileID: 7001122171370456283, guid: 62d81aa8084e74cc09506de87cdca0d7, type: 3}
+  - {fileID: 772055393295342468, guid: a9fba6308fc96463884f154410d6224e, type: 3}
+  - {fileID: 279359446684686278, guid: b7dd3b49d6e7848a2b41a8558cd80c83, type: 3}
+  - {fileID: 6248743963545800921, guid: be89782734b3141f284b824bbc059d8b, type: 3}
+  - {fileID: 3304346140700776256, guid: 99ef5a65bef554bd6b520c7854060046, type: 3}
+  - {fileID: 8528681158692734562, guid: c332e21d8420f4aaeaefb40d414cc6bb, type: 3}
+  - {fileID: 7018408918598915859, guid: bb0262f4b21ce46fd83aba682b2040a1, type: 3}
+  - {fileID: 5972047478562354686, guid: 1574f164d1cc04482b75739837703cc6, type: 3}
+  - {fileID: 2128415765276359628, guid: 7b08692aa570c45ffb937047cc3c81e7, type: 3}
+  Frame: {fileID: 2100000, guid: f0db57b93d58245db84a292ac8924045, type: 2}
+  Glass: {fileID: 2100000, guid: 1acce079a4cc54f66bb637ae918b50bf, type: 2}
+  Glow: {fileID: 2100000, guid: 9f88a6e6b2a914d53944e40e93b029ce, type: 2}
+  Mirror: {fileID: 2100000, guid: d95cf19d8e6854e22bde4022e95c36f8, type: 2}
+  Stone: {fileID: 2100000, guid: af858c3153f784af1bff609109884868, type: 2}
+  Shard: {fileID: 2100000, guid: 795c24dbac46c41caa0784b5f4cb051a, type: 2}
+  ShardCore: {fileID: 2100000, guid: b5e30e688a3604ca897bc390a8e8eb9f, type: 2}
+  Slate: {fileID: 2100000, guid: dbb44e6e5f2a14982968058b03b14122, type: 2}
+  Rim: {fileID: 2100000, guid: af38254ae57ee41fd852ef30ae7ad658, type: 2}
+  SocketGlow: {fileID: 2100000, guid: f345ae72c67a44fc59b8f14cfd8a750f, type: 2}
+  MountGlow: {fileID: 2100000, guid: ef6c43aad56254a21a7ebacc1b565a51, type: 2}
+  Beam: {fileID: 2100000, guid: 4106e518c394047278f0ea2e4cf2a035, type: 2}
+  Fx: {fileID: 2100000, guid: 02bd51c8310bf4af88debaf01a35936e, type: 2}
+  Ghost: {fileID: 2100000, guid: c4ffb45add6c54bf7942b000c62c1f8f, type: 2}
+  Themes: {fileID: 11400000, guid: 4dcf8a1ca08c24f689b03b89e9dd1dc7, type: 2}
