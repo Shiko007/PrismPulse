@@ -6,6 +6,9 @@ namespace PrismPulse.Core.Generation
 {
     public enum LevelSymmetry : byte { None, Mirror, HalfTurn }
 
+    /// <summary>Pattern of cells where things may stand.</summary>
+    public enum LevelLayout : byte { Free, Lattice, Checker, Columns, Rows, Diamond, Hourglass, Frame, Cross }
+
     /// <summary>What a level should be like. The generator treats it as a wish list with a few hard rules.</summary>
     public sealed class LevelSpec
     {
@@ -35,6 +38,8 @@ namespace PrismPulse.Core.Generation
         /// <summary>Lamp colours to draw from. One colour means the level has a single colour.</summary>
         public LightColor[] LampColors = { LightColor.White };
         public int MinLamps = 1, MaxLamps = 1;
+        /// <summary>No crystal wants a mixture that no lamp has (before mixing is taught).</summary>
+        public bool PureColors;
         public int MinTargets = 1, MaxTargets = 3;
         public int LampsTurnPercent;
         /// <summary>Everything except lamps, crystals and walls.</summary>
@@ -42,12 +47,15 @@ namespace PrismPulse.Core.Generation
         public int MaxWalls = 3;
         public int MaxSockets;
         public LevelSymmetry Symmetry;
+        public LevelLayout Layout;
 
         /// <summary>Improvement steps per attempt, and how many positions rating a board may look at.</summary>
         public int Steps = 260;
         public int RateLimit = 1200;
         /// <summary>Total work in positions before the best result so far is returned.</summary>
         public int WorkLimit = 110000;
+        /// <summary>Stop trying again once the fit is this good (0 is about perfect).</summary>
+        public int GoodEnough = -120;
 
         /// <summary>The seed to use with <see cref="ForDaily"/>, so everyone gets the same puzzle that day.</summary>
         public static ulong DailySeed(DateTime utcDate) =>
@@ -81,10 +89,13 @@ namespace PrismPulse.Core.Generation
             return Quick(spec);
         }
 
+        public static int QuickSteps = 260, QuickRate = 1200, QuickWork = 110000;
         private static LevelSpec Quick(LevelSpec spec)
         {
             spec.Chapter = 0;
-            spec.Symmetry = LevelSymmetry.None;
+            // Crowded or very regular patterns need a longer search than a phone should do.
+            if (spec.Layout == LevelLayout.Columns || spec.Layout == LevelLayout.Rows) spec.Layout = LevelLayout.Free;
+            spec.Steps = QuickSteps; spec.RateLimit = QuickRate; spec.WorkLimit = QuickWork;
             return spec;
         }
 
@@ -92,13 +103,26 @@ namespace PrismPulse.Core.Generation
         public static LevelSpec ForTheme(int chapter, int difficulty, Rng rng)
         {
             var s = new LevelSpec { Chapter = chapter, Difficulty = difficulty };
-            int size = Math.Min(4, difficulty / 14 + rng.Below(2));
-            int[,] sizes = { { 5, 5 }, { 5, 6 }, { 5, 7 }, { 6, 7 }, { 6, 8 }, { 7, 8 }, { 7, 9 } };
-            int pick = Math.Min(6, size + rng.Below(3));
+            s.Layout = (LevelLayout)rng.Below(9);
+            int[,] sizes = { { 5, 5 }, { 5, 6 }, { 5, 7 }, { 6, 6 }, { 6, 7 }, { 7, 7 }, { 6, 8 }, { 7, 8 }, { 7, 9 } };
+            int pick = Math.Min(8, Math.Min(5, difficulty / 12) + rng.Below(4));
             s.Width = sizes[pick, 0];
             s.Height = sizes[pick, 1];
+            switch (s.Layout)
+            {
+                // Patterns that need room, and a middle row and column.
+                case LevelLayout.Lattice: case LevelLayout.Diamond:
+                    s.Width = 7;
+                    s.Height = pick < 5 ? 7 : 9;
+                    break;
+                case LevelLayout.Checker: case LevelLayout.Cross: case LevelLayout.Hourglass: case LevelLayout.Columns: case LevelLayout.Rows:
+                    s.Width = pick < 3 ? 5 : 7;
+                    s.Height = Math.Max(s.Width, s.Height | 1);
+                    break;
+            }
+            s.Symmetry = rng.Chance(55) ? chapter == 8 || rng.Chance(35) ? LevelSymmetry.HalfTurn : LevelSymmetry.Mirror : LevelSymmetry.None;
             int area = s.Width * s.Height;
-            s.MaxPieces = Math.Min(area * 2 / 5, 8 + difficulty / 7);
+            s.MaxPieces = Math.Min(area * 45 / 100, chapter == 1 ? 10 + difficulty / 3 : 9 + difficulty / 5);
             s.MaxWalls = 1 + rng.Below(4);
             s.MaxPar = 6 + difficulty / 10;
             s.MinPar = difficulty >= 45 ? 6 : difficulty >= 30 ? 5 : 4;
@@ -116,14 +140,18 @@ namespace PrismPulse.Core.Generation
             switch (chapter)
             {
                 case 1:
-                    s.LampColors = new[] { one[rng.Below(one.Length)] };
-                    s.MaxLamps = s.MaxTargets = difficulty < 24 ? 1 : 1 + rng.Below(difficulty > 32 ? 3 : 2);
+                    // One lamp first; later two or three, each crystal with its own lamp's colour.
+                    s.LampColors = difficulty >= 26 && rng.Chance(75) ? primaries : new[] { one[rng.Below(one.Length)] };
+                    s.MaxLamps = s.MaxTargets = difficulty < 24 ? 1 : 2 + rng.Below(difficulty > 32 ? 2 : 1);
                     s.MinLamps = s.MinTargets = s.MaxLamps;
+                    s.PureColors = true;
                     s.Required = new[] { PieceKind.Mirror };
                     break;
                 case 2:
                     s.LampColors = new[] { one[rng.Below(one.Length)] };
-                    s.MaxLamps = 1 + rng.Below(difficulty > 34 ? 2 : 1);
+                    s.MaxLamps = 1 + rng.Below(difficulty > 30 ? 2 : 1);
+                    s.PureColors = true;
+                    if (s.MaxLamps > 1 && rng.Chance(60)) s.LampColors = primaries;
                     s.MinTargets = 2;
                     s.MaxTargets = 3 + rng.Below(2);
                     s.Required = new[] { PieceKind.Splitter };
@@ -168,7 +196,8 @@ namespace PrismPulse.Core.Generation
                     break;
                 case 8:
                     Optic(s, PieceKind.Wedge, rng.Chance(60) ? rich : primaries, rng);
-                    Weight(s, PieceKind.FlatMirror, 26);
+                    Weight(s, PieceKind.FlatMirror, 34);
+                    Weight(s, PieceKind.Mirror, 40);
                     break;
                 case 9:
                     Optic(s, PieceKind.Fiber, rng.Chance(50) ? rich : primaries, rng);

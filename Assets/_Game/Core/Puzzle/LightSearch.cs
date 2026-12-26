@@ -54,6 +54,8 @@ namespace PrismPulse.Core.Puzzle
         public int[] At;          // piece in a decided cell, or -1
         public int[] HomePiece;   // piece at the start, or -1
         public byte[] In, Arriving, Want;
+        /// <summary>Pieces that light has touched since Load, in any line of play.</summary>
+        public bool[] Touched;
         private bool[] _queued;
 
         public int SocketCount, FreeEmpties;
@@ -86,7 +88,7 @@ namespace PrismPulse.Core.Puzzle
                 CanTurn = new bool[Count]; Carried = new bool[Count];
                 Home = new int[Count]; Pos = new int[Count]; Partner = new int[Count];
                 Decided = new bool[Count]; Socket = new bool[Count]; At = new int[Count]; HomePiece = new int[Count];
-                In = new byte[Count * 8]; Arriving = new byte[Count]; Want = new byte[Count]; _queued = new bool[Count];
+                In = new byte[Count * 8]; Arriving = new byte[Count]; Want = new byte[Count]; _queued = new bool[Count]; Touched = new bool[Count];
                 SocketCells = new int[Count];
                 _optIn = new byte[Count * 8]; _optArriving = new byte[Count]; _scatter = new byte[Count]; _optStack = new int[Count * 8 * 3 + 64];
                 _simSocket = new int[Count]; _simPos = new int[Count];
@@ -95,6 +97,7 @@ namespace PrismPulse.Core.Puzzle
             Array.Clear(Arriving, 0, Count);
             Array.Clear(Want, 0, Count);
             Array.Clear(_queued, 0, Count);
+            Array.Clear(Touched, 0, Count);
             PieceCount = SocketCount = FreeEmpties = TrailLength = ReachedLength = 0;
             Conflict = _diagonals = false;
 
@@ -262,6 +265,7 @@ namespace PrismPulse.Core.Puzzle
                 int piece = At[to];
                 if (piece >= 0)
                 {
+                    Touched[to] = true;
                     if (Kind[piece] == PieceKind.Target)
                     {
                         if ((light & ~Want[to]) != 0) Conflict = true;
@@ -500,10 +504,12 @@ namespace PrismPulse.Core.Puzzle
         public readonly struct Usage
         {
             public readonly int Kinds, Shared, Used, UsedTurnable;
+            /// <summary>Groups of crystals that share no lamp and no piece: separate little puzzles.</summary>
+            public readonly int Groups;
             public readonly ulong Signature;
             public readonly bool Mixes;
-            public Usage(int kinds, int shared, int used, int usedTurnable, ulong signature, bool mixes)
-            { Kinds = kinds; Shared = shared; Used = used; UsedTurnable = usedTurnable; Signature = signature; Mixes = mixes; }
+            public Usage(int kinds, int shared, int used, int usedTurnable, int groups, ulong signature, bool mixes)
+            { Kinds = kinds; Shared = shared; Used = used; UsedTurnable = usedTurnable; Groups = groups; Signature = signature; Mixes = mixes; }
         }
 
         private byte[] _useful = new byte[0];
@@ -512,33 +518,39 @@ namespace PrismPulse.Core.Puzzle
         /// <summary>After <see cref="Trace"/>: how many directions of useful light each piece handled.</summary>
         public byte[] Beams = new byte[0];
 
-        public Usage Trace()
+        private int[] _group = new int[0];
+
+        /// <param name="onlyLit">Look only at crystals that are already right.</param>
+        public Usage Trace(bool onlyLit = false)
         {
+            if (_group.Length < PieceCount) _group = new int[Count];
+            for (int p = 0; p < PieceCount; p++) _group[p] = p;
             if (_useful.Length != Count * 8) { _useful = new byte[Count * 8]; Beams = new byte[Count]; }
             else { Array.Clear(_useful, 0, _useful.Length); Array.Clear(Beams, 0, Count); }
             _backTop = 0;
             bool mixes = false;
             for (int p = 0; p < PieceCount; p++)
             {
-                if (Kind[p] != PieceKind.Target || Pos[p] < 0) continue;
+                if (Kind[p] != PieceKind.Target || Pos[p] < 0 || onlyLit && Arriving[Pos[p]] != Color[p]) continue;
                 bool single = false;
                 for (int d = 0; d < 8; d++)
                 {
                     int key = Pos[p] * 8 + d;
                     if (In[key] == 0) continue;
                     if (In[key] == Color[p]) single = true;
-                    Back(key, In[key]);
+                    Back(key, In[key], p);
                 }
                 if (!single) mixes = true;
             }
             while (_backTop > 0)
             {
                 int v = _backStack[--_backTop];
-                int light = v & 7, dir = v >> 3 & 7, to = v >> 6;
+                int light = v & 7, dir = v >> 3 & 7, to = v >> 6 & 1023, origin = v >> 16;
                 int cell = _next[to * 8 + ((dir + 4) & 7)];
                 if (cell < 0) continue;
                 int piece = At[cell];
-                if (piece < 0) { Back(cell * 8 + dir, light); continue; }
+                if (piece < 0) { Back(cell * 8 + dir, light, origin); continue; }
+                Join(origin, piece);
                 if (Kind[piece] == PieceKind.Source) { Beams[piece] |= 1; continue; }
                 if (Kind[piece] == PieceKind.Fiber)
                 {
@@ -547,7 +559,8 @@ namespace PrismPulse.Core.Puzzle
                     int mouth = (Rot[q] * 2 + 4) & 7;
                     Beams[piece] |= 1;
                     Beams[q] |= (byte)(1 << mouth);
-                    Back(Pos[q] * 8 + mouth, light);
+                    Join(piece, q);
+                    Back(Pos[q] * 8 + mouth, light, q);
                     continue;
                 }
                 for (int d = 0; d < 8; d++)
@@ -559,18 +572,19 @@ namespace PrismPulse.Core.Puzzle
                         int part = light & RuleMask[e * 3 + r] & In[cell * 8 + d];
                         if (RuleOut[e * 3 + r] != dir || part == 0) continue;
                         Beams[piece] |= (byte)(1 << d);
-                        Back(cell * 8 + d, part);
+                        Back(cell * 8 + d, part, piece);
                     }
                 }
             }
 
-            int kinds = 0, shared = 0, used = 0, turnable = 0;
+            int kinds = 0, shared = 0, used = 0, turnable = 0, groups = 0;
             ulong sum = 0;
             for (int p = 0; p < PieceCount; p++)
             {
                 int beams = 0;
                 for (int b = Beams[p]; b != 0; b &= b - 1) beams++;
                 Beams[p] = (byte)beams;
+                if (Kind[p] == PieceKind.Target || beams > 0) { if (Root(p) == p) groups++; }
                 if (beams == 0) continue;
                 kinds |= 1 << (int)Kind[p];
                 used++;
@@ -582,16 +596,24 @@ namespace PrismPulse.Core.Puzzle
                 h ^= h >> 29;
                 sum += h * 0x94D049BB133111EBUL;
             }
-            return new Usage(kinds, shared, used, turnable, sum, mixes);
+            return new Usage(kinds, shared, used, turnable, groups, sum, mixes);
         }
 
-        private void Back(int key, int light)
+        private int Root(int p)
+        {
+            while (_group[p] != p) p = _group[p] = _group[_group[p]];
+            return p;
+        }
+
+        private void Join(int a, int b) => _group[Root(a)] = Root(b);
+
+        private void Back(int key, int light, int origin)
         {
             light &= ~_useful[key];
             if (light == 0) return;
             _useful[key] |= (byte)light;
             if (_backTop == _backStack.Length) Array.Resize(ref _backStack, _backTop * 2);
-            _backStack[_backTop++] = key << 3 | light;
+            _backStack[_backTop++] = origin << 16 | key << 3 | light;
         }
     }
 }

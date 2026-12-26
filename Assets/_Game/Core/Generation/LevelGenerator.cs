@@ -50,7 +50,7 @@ namespace PrismPulse.Core.Generation
             public ulong Scramble;
             public BoardState Start;
             public LevelRating Rating;
-            public int Score = Bad;
+            public int Score = Bad; public int[] Terms;
             public Draft Clone() => new Draft { Solved = Solved.Clone(), Scramble = Scramble };
         }
 
@@ -63,12 +63,15 @@ namespace PrismPulse.Core.Generation
         private readonly List<int> _cells = new List<int>();
         private readonly int _requiredMask;
         private readonly int _extraMask;
+        private readonly bool[] _allowed;
+        private readonly int _allowedCount;
         private int _work;
 
         /// <summary>The rating of the level that Run returned.</summary>
         public LevelRating Rating { get; private set; }
         public int Work => _work;
         /// <summary>How well the result fits the wish list; higher is better, 0 is about perfect.</summary>
+        public int[] Terms;
         public int Fit { get; private set; }
 
         public Workshop(LevelSpec spec, ulong seed)
@@ -77,6 +80,34 @@ namespace PrismPulse.Core.Generation
             _rng = new Rng(seed);
             foreach (var k in spec.Required) _requiredMask |= 1 << (int)k;
             foreach (var k in spec.ExtraKinds) _extraMask |= 1 << (int)k;
+            _allowed = Floor(spec);
+            foreach (bool a in _allowed) if (a) _allowedCount++;
+        }
+
+        // Where things may stand. A clear pattern makes a board look designed and lines pieces up.
+        private static bool[] Floor(LevelSpec spec)
+        {
+            int w = spec.Width, h = spec.Height;
+            var floor = new bool[w * h];
+            for (int i = 0; i < floor.Length; i++)
+            {
+                int c = i % w, r = i / w;
+                int dx = Math.Abs(2 * c - (w - 1)), dy = Math.Abs(2 * r - (h - 1)); // twice the distance from the middle
+                bool rim = c == 0 || r == 0 || c == w - 1 || r == h - 1;
+                switch (spec.Layout)
+                {
+                    case LevelLayout.Lattice: floor[i] = c % 2 == 0 && r % 2 == 0; break;
+                    case LevelLayout.Checker: floor[i] = (c + r) % 2 == 0; break;
+                    case LevelLayout.Columns: floor[i] = c % 2 == 0; break;
+                    case LevelLayout.Rows: floor[i] = r % 2 == 0; break;
+                    case LevelLayout.Diamond: floor[i] = dx * h + dy * w <= w * h + Math.Max(w, h); break;
+                    case LevelLayout.Hourglass: floor[i] = dx * h <= dy * w + 2 * h; break;
+                    case LevelLayout.Frame: floor[i] = rim || dx <= 1 && dy <= 3 || dy <= 1 && dx <= 3; break;
+                    case LevelLayout.Cross: floor[i] = dx <= 2 || dy <= 2 || rim && (c + r) % 2 == 0; break;
+                    default: floor[i] = true; break;
+                }
+            }
+            return floor;
         }
 
         /// <summary>The best level found, or null if nothing met the hard rules.</summary>
@@ -88,7 +119,7 @@ namespace PrismPulse.Core.Generation
                 var d = Improve();
                 if (d == null) continue;
                 if (IsSound(d) && (best == null || d.Score > best.Score)) best = d;
-                if (best != null && best.Score > -120) break;
+                if (best != null && best.Score > _spec.GoodEnough) break;
             }
             return best == null ? null : Finish(best);
         }
@@ -122,7 +153,7 @@ namespace PrismPulse.Core.Generation
             var solution = _solver.Solve(d.Start, 400000);
             if (solution == null || solution.Length < 1) return null;
             Rating = d.Rating;
-            Fit = d.Score;
+            Fit = d.Score; Terms = d.Terms;
             return new LevelData
             {
                 Id = _spec.Id, Chapter = _spec.Chapter, Number = _spec.Number, Tag = _spec.Tag ?? "",
@@ -150,6 +181,22 @@ namespace PrismPulse.Core.Generation
                 if (now.Score > best.Score) best = now;
                 if (i > steps / 3 && best.Score > -25) break;
             }
+            return Tidy(best);
+        }
+
+        // Whatever can go without making the level worse, goes.
+        private Draft Tidy(Draft best)
+        {
+            for (int c = 0; c < best.Solved.Count && _work < _spec.WorkLimit; c++)
+            {
+                var kind = best.Solved.Cells[c].Kind;
+                if (kind == PieceKind.Empty ? !best.Solved.Sockets[c] : kind == PieceKind.Source || kind == PieceKind.Target) continue;
+                var next = best.Clone();
+                if (kind == PieceKind.Empty) next.Solved.Sockets[c] = next.Solved.Sockets[Twin(next.Solved, c)] = false;
+                else Remove(next.Solved, c);
+                Judge(next);
+                if (next.Score >= best.Score) best = next;
+            }
             return best;
         }
 
@@ -161,7 +208,7 @@ namespace PrismPulse.Core.Generation
             _work += 12;
             var b = d.Solved;
             if (!Retarget(b)) return;
-            if (!Inventory(b, out int clutter)) return;
+            if (!Inventory(b, out int clutter, out int lamps)) return;
             d.Start = ScrambleBoard(b, d.Scramble);
             _tracer.Trace(d.Start, _map);
             if (_map.Solved) return;
@@ -178,13 +225,15 @@ namespace PrismPulse.Core.Generation
             score -= Math.Max(0, _spec.MinPar - r.Par) * 160;
             score -= Math.Max(0, r.Par - _spec.MaxPar) * 90;
             score -= Math.Min(r.Solutions - 1, 6) * 28;
-            score -= r.Idle * 45;
+            score -= r.Idle * 60;
             score -= clutter;
-            score += Math.Min(r.Shared, 3) * 14;
+            score += Math.Min(r.Shared, 3) * 18;
             if (litAtStart * 2 > targets) score -= 60;
+            score -= r.FreeCrystals * 150 + (lamps - r.UsedLamps) * 30;
             // Taps that only finish a long turn are busywork.
             score -= Math.Max(0, r.Par - r.UsedMovable - 1) * 22;
             d.Score = score;
+            d.Terms = new[] { r.Score - _spec.Difficulty * 10, MissingWishes(r), r.FollowerSolves ? 1 : 0, r.Par, r.Solutions, r.Idle, clutter, litAtStart * 2 > targets ? 1 : 0, r.FreeCrystals, lamps - r.UsedLamps, Math.Max(0, r.Par - r.UsedMovable - 1), r.Shared };
         }
 
         // Crystals want what they get in the solved board. False if one stays dark.
@@ -201,9 +250,10 @@ namespace PrismPulse.Core.Generation
         }
 
         // Counts against the wish list, and a price for things that make the board look careless.
-        private bool Inventory(BoardState b, out int clutter)
+        private bool Inventory(BoardState b, out int clutter, out int lamps)
         {
-            int lamps = 0, targets = 0, pieces = 0, walls = 0, sockets = 0, colors = 0, carried = 0, still = 0;
+            lamps = 0;
+            int targets = 0, pieces = 0, walls = 0, sockets = 0, colors = 0, carried = 0, still = 0;
             clutter = 0;
             for (int i = 0; i < b.Count; i++)
             {
@@ -226,27 +276,26 @@ namespace PrismPulse.Core.Generation
             if (pieces > _spec.MaxPieces || walls > _spec.MaxWalls || sockets > _spec.MaxSockets) return false;
             if (sockets > 0 && (carried == 0 || carried == sockets)) return false;
             clutter = walls * 7 + Math.Max(0, still - 2) * 20;
+            if (_spec.PureColors)
+                foreach (var t in b.Cells)
+                    if (t.Kind == PieceKind.Target && !Array.Exists(b.Cells, l => l.Kind == PieceKind.Source && l.Color == t.Color)) return false;
             if (_spec.LampColors.Length > 1 && targets > 1 && Bits(colors) == 1) clutter += 60;
 
-            // Bare edges make a board look unfinished.
-            for (int row = 0; row < b.Height; row += b.Height - 1) if (IsBare(b, row * b.Width, 1, b.Width)) clutter += 50;
-            for (int col = 0; col < b.Width; col += b.Width - 1) if (IsBare(b, col, b.Width, b.Height)) clutter += 50;
-            int occupied = 0, paired = 0, twins = 0;
-            for (int i = 0; i < b.Count; i++)
-            {
-                if (b.Cells[i].IsEmpty && !b.Sockets[i]) continue;
-                occupied++;
-                int m = Mirrored(b, i);
-                if (!b.Cells[m].IsEmpty || b.Sockets[m]) paired++;
-                if (b.Cells[m].Kind == b.Cells[i].Kind) twins++;
-            }
-            if (occupied * 4 < b.Count) clutter += 40;
-            if (_spec.Symmetry != LevelSymmetry.None) clutter += (occupied - paired) * 40 + (occupied - twins) * 12;
+            // Bare rows make a board look unfinished.
+            for (int row = 0; row < b.Height; row++)
+                if (IsBare(b, row * b.Width, 1, b.Width)) clutter += row == 0 || row == b.Height - 1 ? 60 : 25;
+            for (int col = 0; col < b.Width; col++)
+                if (IsBare(b, col, b.Width, b.Height)) clutter += col == 0 || col == b.Width - 1 ? 60 : 25;
+            int occupied = 0;
+            for (int i = 0; i < b.Count; i++) if (!b.Cells[i].IsEmpty || b.Sockets[i]) occupied++;
+            clutter += Math.Max(0, Math.Min(b.Count * 30, _allowedCount * 55) / 100 - occupied) * 14;
             return true;
         }
 
-        private int Mirrored(BoardState b, int i) =>
-            _spec.Symmetry == LevelSymmetry.HalfTurn ? b.Count - 1 - i : b.Index(b.Width - 1 - b.Col(i), b.Row(i));
+        // The twin cell on a symmetrical board, or the cell itself. Twins hold the same kind of thing at all times;
+        // only their colours and rotations may differ, so the solution is not simply mirrored.
+        private int Twin(BoardState b, int i) =>
+            _spec.Symmetry == LevelSymmetry.None ? i : _spec.Symmetry == LevelSymmetry.HalfTurn ? b.Count - 1 - i : b.Index(b.Width - 1 - b.Col(i), b.Row(i));
 
         private static bool IsBare(BoardState b, int start, int step, int count)
         {
@@ -283,11 +332,16 @@ namespace PrismPulse.Core.Generation
         {
             var b = new BoardState(_spec.Width, _spec.Height);
             int lamps = _rng.Range(_spec.MinLamps, _spec.MaxLamps);
-            for (int k = 0; k < lamps; k++)
+            for (int k = 0, tries = 0; k < lamps; tries++)
             {
-                int cell = _rng.Below(b.Count);
-                if (!b.Cells[cell].IsEmpty) { k--; continue; }
+                if (tries > 200) return null;
+                int cell = _rng.Below(b.Count), twin = Twin(b, cell);
+                if (!b.Cells[cell].IsEmpty || !_allowed[cell] || twin != cell && k + 2 > lamps) continue;
                 b.Cells[cell] = Lamp(b, cell);
+                k++;
+                if (twin == cell) continue;
+                b.Cells[twin] = Lamp(b, twin);
+                k++;
             }
             foreach (var kind in _spec.Required) Put(b, LitCell(b), kind);
             for (int k = 0; k < _spec.MinExtraKinds; k++) Put(b, LitCell(b), _spec.ExtraKinds[_rng.Below(_spec.ExtraKinds.Length)]);
@@ -300,7 +354,7 @@ namespace PrismPulse.Core.Generation
             {
                 int cell = LitCell(b);
                 if (cell < 0) return null;
-                b.Cells[cell] = new Cell { Kind = PieceKind.Target, Color = LightColor.White };
+                AddCrystal(b, cell);
             }
             // A later crystal may stand in the way of an earlier one.
             _tracer.Trace(b, _map);
@@ -308,16 +362,16 @@ namespace PrismPulse.Core.Generation
             for (int i = 0; i < b.Count; i++)
                 if (b.Cells[i].Kind == PieceKind.Target)
                 {
-                    if (_map.Arriving[i] == LightColor.None) b.Cells[i] = default;
+                    if (_map.Arriving[i] == LightColor.None || _map.Arriving[Twin(b, i)] == LightColor.None) b.Cells[i] = b.Cells[Twin(b, i)] = default;
                     else kept++;
                 }
             for (int guard = 0; kept < _spec.MinTargets && guard < 6; guard++)
             {
                 int cell = LitCell(b);
                 if (cell < 0) return null;
-                b.Cells[cell] = new Cell { Kind = PieceKind.Target, Color = LightColor.White };
-                if (Retarget(b)) kept++;
-                else b.Cells[cell] = default;
+                AddCrystal(b, cell);
+                if (Retarget(b)) kept += Twin(b, cell) == cell ? 1 : 2;
+                else b.Cells[cell] = b.Cells[Twin(b, cell)] = default;
             }
             return kept < _spec.MinTargets ? null : new Draft { Solved = b, Scramble = _rng.Next() };
         }
@@ -351,9 +405,11 @@ namespace PrismPulse.Core.Generation
         private bool Put(BoardState b, int cell, PieceKind kind)
         {
             if (cell < 0 || !b.Cells[cell].IsEmpty) return false;
+            int twin = Twin(b, cell);
+            if (twin != cell && !b.Cells[twin].IsEmpty) return false;
             if (kind == PieceKind.Fiber)
             {
-                int other = AnyCell(b);
+                int other = _spec.Symmetry == LevelSymmetry.None ? AnyCell(b) : twin;
                 if (other < 0 || other == cell) return false;
                 byte link = 1;
                 for (int i = 0; i < b.Count; i++)
@@ -365,7 +421,15 @@ namespace PrismPulse.Core.Generation
                 return true;
             }
             b.Cells[cell] = Piece(kind);
+            if (twin != cell) b.Cells[twin] = Piece(kind);
             return true;
+        }
+
+        private void AddCrystal(BoardState b, int cell)
+        {
+            int twin = Twin(b, cell);
+            if (!b.Cells[twin].IsEmpty) return;
+            b.Cells[cell] = b.Cells[twin] = new Cell { Kind = PieceKind.Target, Color = LightColor.White };
         }
 
         private Cell Piece(PieceKind kind)
@@ -384,7 +448,7 @@ namespace PrismPulse.Core.Generation
             _tracer.Trace(b, _map);
             _cells.Clear();
             for (int i = 0; i < b.Count; i++)
-                if (b.Cells[i].IsEmpty && _map.Arriving[i] != LightColor.None) _cells.Add(i);
+                if (_allowed[i] && b.Cells[i].IsEmpty && _map.Arriving[i] != LightColor.None) _cells.Add(i);
             return _cells.Count == 0 ? -1 : _cells[_rng.Below(_cells.Count)];
         }
 
@@ -398,13 +462,13 @@ namespace PrismPulse.Core.Generation
                 bool bends = b.Cells[from].Kind == PieceKind.Wedge || b.Cells[from].Kind == PieceKind.FlatMirror;
                 var dir = (Dir)(bends ? _rng.Below(8) : _rng.Below(4) * 2);
                 _cells.Clear();
-                for (int c = b.Step(from, dir); c >= 0 && b.Cells[c].IsEmpty; c = b.Step(c, dir)) _cells.Add(c);
+                for (int c = b.Step(from, dir); c >= 0 && b.Cells[c].IsEmpty; c = b.Step(c, dir)) if (_allowed[c]) _cells.Add(c);
                 if (_cells.Count > 0) return _cells[_rng.Below(_cells.Count)];
             }
             for (int tries = 0; tries < 20; tries++)
             {
                 int c = _rng.Below(b.Count);
-                if (b.Cells[c].IsEmpty) return c;
+                if (_allowed[c] && b.Cells[c].IsEmpty) return c;
             }
             return -1;
         }
@@ -423,13 +487,13 @@ namespace PrismPulse.Core.Generation
             int cell = onPiece ? RandomPiece(b) : _rng.Chance(50) ? LitCell(b) : AnyCell(b);
             if (cell < 0 || onPiece && !IsOptic(b.Cells[cell].Kind)) return;
             b.Sockets[cell] = !b.Sockets[cell];
+            b.Sockets[Twin(b, cell)] = b.Sockets[cell];
         }
 
         private bool Change(Draft d)
         {
             var b = d.Solved;
             int pick = _rng.Below(_spec.MaxSockets > 0 ? 116 : 100);
-            if (_spec.Symmetry != LevelSymmetry.None && _rng.Chance(25)) return Balance(b);
             if (pick < 22) return Put(b, _rng.Chance(50) ? LitCell(b) : AnyCell(b), RandomKind());
             if (pick < 34) // remove
             {
@@ -446,19 +510,16 @@ namespace PrismPulse.Core.Generation
                 if (_rng.Chance(65))
                 {
                     var dir = (Dir)(_rng.Below(4) * 2);
-                    for (int n = 1 + _rng.Below(3); n > 0; n--)
-                    {
-                        int next = b.Step(to, dir);
-                        if (next < 0 || !b.Cells[next].IsEmpty) break;
-                        to = next;
-                    }
+                    int n = 1 + _rng.Below(3);
+                    for (int next = b.Step(from, dir); n > 0 && next >= 0 && b.Cells[next].IsEmpty; next = b.Step(next, dir))
+                        if (_allowed[next]) { to = next; n--; }
                 }
                 else to = _rng.Chance(50) ? LitCell(b) : AnyCell(b);
                 if (to < 0 || to == from || !b.Cells[to].IsEmpty) return false;
-                b.Swap(from, to);
-                bool socket = b.Sockets[from];
-                b.Sockets[from] = b.Sockets[to];
-                b.Sockets[to] = socket;
+                int from2 = Twin(b, from), to2 = Twin(b, to);
+                if (from2 == from != (to2 == to) || to == from2 || to2 != to && !b.Cells[to2].IsEmpty) return false;
+                MovePlace(b, from, to);
+                if (from2 != from) MovePlace(b, from2, to2);
                 return true;
             }
             if (pick < 70) // turn in the solved board
@@ -480,7 +541,9 @@ namespace PrismPulse.Core.Generation
                     {
                         var kind = RandomKind();
                         if (kind == PieceKind.Fiber || kind == PieceKind.Wall && b.Sockets[c]) return false;
+                        bool alone = b.Cells[c].Kind == kind;
                         b.Cells[c] = Piece(kind);
+                        if (!alone && Twin(b, c) != c) b.Cells[Twin(b, c)] = Piece(kind);
                         return true;
                     }
                 }
@@ -489,12 +552,13 @@ namespace PrismPulse.Core.Generation
             {
                 int cell = LitCell(b);
                 if (cell < 0) return false;
-                b.Cells[cell] = new Cell { Kind = PieceKind.Target, Color = LightColor.White };
+                if (!b.Cells[Twin(b, cell)].IsEmpty) return false;
+                AddCrystal(b, cell);
                 if (_rng.Chance(70))
                 {
                     _cells.Clear();
-                    for (int i = 0; i < b.Count; i++) if (b.Cells[i].Kind == PieceKind.Target && i != cell) _cells.Add(i);
-                    if (_cells.Count > 0) b.Cells[_cells[_rng.Below(_cells.Count)]] = default;
+                    for (int i = 0; i < b.Count; i++) if (b.Cells[i].Kind == PieceKind.Target && i != cell && i != Twin(b, cell)) _cells.Add(i);
+                    if (_cells.Count > 0) Remove(b, _cells[_rng.Below(_cells.Count)]);
                 }
                 return true;
             }
@@ -503,7 +567,22 @@ namespace PrismPulse.Core.Generation
             return true;
         }
 
-        private static void Remove(BoardState b, int c)
+        private static void MovePlace(BoardState b, int from, int to)
+        {
+            b.Swap(from, to);
+            bool socket = b.Sockets[from];
+            b.Sockets[from] = b.Sockets[to];
+            b.Sockets[to] = socket;
+        }
+
+        private void Remove(BoardState b, int c)
+        {
+            int twin = Twin(b, c);
+            if (twin != c) RemoveOne(b, twin);
+            RemoveOne(b, c);
+        }
+
+        private static void RemoveOne(BoardState b, int c)
         {
             if (b.Cells[c].Kind == PieceKind.Fiber)
             {
@@ -512,22 +591,6 @@ namespace PrismPulse.Core.Generation
             }
             b.Cells[c] = default;
             b.Sockets[c] = false;
-        }
-
-        // Give a lonely piece a twin on the other side.
-        private bool Balance(BoardState b)
-        {
-            int c = RandomPiece(b);
-            if (c < 0) return false;
-            int m = Mirrored(b, c);
-            if (m == c || b.Cells[m].Kind == b.Cells[c].Kind) return false;
-            var kind = b.Cells[c].Kind;
-            if (kind == PieceKind.Fiber || b.Cells[m].Kind == PieceKind.Fiber) return false;
-            if (!b.Cells[m].IsEmpty && b.Cells[m].Kind < PieceKind.Mirror) return false;
-            b.Cells[m] = kind == PieceKind.Source ? Lamp(b, m)
-                : kind == PieceKind.Target ? new Cell { Kind = kind, Color = LightColor.White } : Piece(kind);
-            b.Sockets[m] = b.Sockets[c] && IsOptic(kind);
-            return true;
         }
     }
 }

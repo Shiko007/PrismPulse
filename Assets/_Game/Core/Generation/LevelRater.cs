@@ -17,6 +17,8 @@ namespace PrismPulse.Core.Generation
         public int Par;
         /// <summary>Positions a careful player who drops hopeless lines would still have to look at.</summary>
         public int Positions;
+        /// <summary>Those reached without ever pointing light at nothing.</summary>
+        public int Sensible;
         /// <summary>Dead ends that already light at least one crystal.</summary>
         public int Traps;
         /// <summary>1/256 bits: how unlikely it is that following the light with sensible random choices works first time.</summary>
@@ -28,8 +30,13 @@ namespace PrismPulse.Core.Generation
         public bool NeedsCarry, NeedsMixing;
         /// <summary>In the shortest solution: pieces doing work, and those used by two or more beams.</summary>
         public int Used, Shared, UsedMovable;
-        /// <summary>Movable pieces, walls and sockets no sensible line of play ever lights.</summary>
+        /// <summary>Pieces, walls and sockets that light never touches in any sensible line of play.</summary>
         public int Idle;
+        /// <summary>Crystals that are lit before anything is decided.</summary>
+        public int FreeCrystals;
+        public int UsedLamps;
+        /// <summary>Independent sub-puzzles in the shortest solution (1 = everything hangs together).</summary>
+        public int Groups;
         /// <summary>0 to 1000.</summary>
         public int Score;
         /// <summary>0 to 100.</summary>
@@ -65,36 +72,92 @@ namespace PrismPulse.Core.Generation
             else Array.Clear(_visit, 0, _visit.Length);
 
             _s.Load(board);
-            if (!_s.Conflict) Explore(One, 0, 0);
+            _r.FreeCrystals = _s.LitCount();
+            if (!_s.Conflict) Explore(One, true, 0);
             _r.Complete = _r.Positions <= limit;
             _r.Solutions = _solutions.Count;
             if (_r.Solutions == 0) { _r.NeededKinds = 0; _r.NeedsCarry = _r.NeedsMixing = false; return _r; }
             _r.LuckBits = 48 * 256 - Log2(Math.Max(1, _luck));
 
             for (int i = 0; i < board.Count; i++)
-                if ((_s.Socket[i] || !_s.Decided[i]) && _visit[i] < One >> 9) _r.Idle++;
+            {
+                bool movable = _s.Socket[i] || !_s.Decided[i];
+                bool still = !movable && !board.Cells[i].IsEmpty && board.Cells[i].Kind != PieceKind.Source;
+                if (movable ? _visit[i] < One >> 9 : still && !_s.Touched[i]) _r.Idle++;
+            }
             if (_r.Complete) _r.FollowerSolves = Follow(false) || Follow(true);
             _r.Score = Combine(_r);
             return _r;
         }
 
         /// <summary>
-        /// Four things make a board hard: the chance that sensible play just works, how much there is to
+        /// The weights follow what predicts the passes a human-like player needs: how unlikely it is that sensible play just works, how much there is to
         /// think through, dead ends that look like progress, and pieces that must serve two beams.
+        /// Separate little puzzles on one board are easier than one that hangs together.
         /// </summary>
         private static int Combine(in LevelRating r)
         {
             int luck = Math.Min(r.LuckBits, 20 * 256);
-            int think = Log2((ulong)Math.Max(1, r.Positions));
+            int think = Log2((ulong)Math.Max(1, r.Sensible));
             int traps = Log2((ulong)(1 + r.Traps));
-            int raw = luck * 26 + think * 26 + traps * 12 + Math.Min(r.Shared, 4) * 15 * 256 + r.Par * 8 * 256;
-            int score = raw / 256 - 170;
+            int groups = Math.Max(1, r.Groups);
+            int raw = (luck * 36 + think * 14 + traps * 12) * (groups + 2) / (3 * groups)
+                      + Math.Min(r.Shared, 4) * 15 * 256 + r.Par * 6 * 256;
+            int score = raw / 256 - 110;
             return score < 0 ? 0 : score > 1000 ? 1000 : score;
         }
 
-        private void Explore(ulong chance, int depth, int top)
+        /// <summary>
+        /// A more human player: follows the light with sensible random choices, keeps what already lights a
+        /// crystal, tries the rest again, and now and then starts over. Returns the passes needed, at most the cap.
+        /// </summary>
+        public int Passes(BoardState board, Rng rng, int cap)
+        {
+            var s = _s;
+            var kept = new Dictionary<int, int>();
+            var made = new List<int>();
+            for (int pass = 1; pass <= cap; pass++)
+            {
+                s.Load(board);
+                made.Clear();
+                while (true)
+                {
+                    int open = s.NextOpen();
+                    if (open == int.MinValue) break;
+                    int choice = -1;
+                    if (open >= 0 && kept.TryGetValue(open, out int old))
+                    {
+                        LevelSolver.Unpack(old, out _, out int was, out _);
+                        if (was < 0 ? s.FreeEmpties > 0 : s.Pos[was] < 0) choice = old;
+                    }
+                    if (choice < 0)
+                    {
+                        int end = ListOptions(open, 0), total = 0;
+                        for (int i = 0; i < end; i++) total += _weights[i] = Weigh(_options[i]) * 8 + 1;
+                        int pick = rng.Below(total);
+                        for (int i = 0; i < end && choice < 0; i++) if ((pick -= _weights[i]) < 0) choice = _options[i];
+                    }
+                    LevelSolver.Unpack(choice, out int cell, out int piece, out int rot);
+                    s.Decide(cell, piece, rot);
+                    made.Add(choice);
+                }
+                if (!s.Conflict && s.AllLit()) return pass;
+                kept.Clear();
+                if (rng.Chance(20)) continue;
+                s.Trace(true);
+                foreach (int c in made)
+                {
+                    LevelSolver.Unpack(c, out int cell, out int piece, out _);
+                    if (piece >= 0 && s.Beams[piece] > 0) kept[cell] = c;
+                }
+            }
+            return cap;
+        }
+
+        private void Explore(ulong chance, bool sensible, int top)
         {
             if (++_r.Positions > _limit) return;
+            if (sensible) _r.Sensible++;
             var s = _s;
             int open = s.NextOpen();
             if (open == int.MinValue)
@@ -120,7 +183,7 @@ namespace PrismPulse.Core.Generation
                 LevelSolver.Unpack(_options[i], out int cell, out int piece, out int rot);
                 var mark = s.Save();
                 s.Decide(cell, piece, rot);
-                Explore(chance * (ulong)_weights[i] / (ulong)total, depth + 1, end);
+                Explore(chance * (ulong)_weights[i] / (ulong)total, sensible && _weights[i] == 8, end);
                 s.Undo(cell, mark);
                 if (_r.Positions > _limit) return;
             }
@@ -155,6 +218,9 @@ namespace PrismPulse.Core.Generation
             _r.Used = use.Used;
             _r.Shared = use.Shared;
             _r.UsedMovable = use.UsedTurnable;
+            _r.Groups = use.Groups;
+            _r.UsedLamps = 0;
+            for (int p = 0; p < s.PieceCount; p++) if (s.Kind[p] == PieceKind.Source && s.Beams[p] > 0) _r.UsedLamps++;
         }
 
         private int ListOptions(int open, int top)
