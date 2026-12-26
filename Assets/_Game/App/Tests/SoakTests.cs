@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using PrismPulse.Board;
 using PrismPulse.Core.Puzzle;
 using PrismPulse.Meta;
 using PrismPulse.UI;
@@ -17,7 +18,7 @@ namespace PrismPulse.App.Tests
     /// </summary>
     public class SoakTests
     {
-        private const int Steps = 4000, CheckEvery = 25;
+        private const int Steps = 4000, CheckEvery = 25, TourEvery = 400;
         private TouchRig _rig;
         private System.Random _random;
         private readonly Dictionary<UiScreen, int> _visits = new Dictionary<UiScreen, int>();
@@ -30,7 +31,7 @@ namespace PrismPulse.App.Tests
         {
             _random = new System.Random(20251);
             var progress = new PlayerProgress();
-            for (int c = 1; c <= 9; c++) for (int n = 1; n <= 25; n++) progress.RecordSolve(new LevelRef(c, n), 20, 1);
+            for (int c = 1; c <= 9; c++) for (int n = 1; n <= (c == 1 ? 36 : 25); n++) progress.RecordSolve(new LevelRef(c, n), 20, 1);
             _rig = new TouchRig();
             yield return _rig.Start(progress);
             // Time runs in fixed large steps, so animations settle in few frames.
@@ -38,10 +39,11 @@ namespace PrismPulse.App.Tests
             Application.targetFrameRate = -1;
 
             int solved = 0;
-            (long bytes, int objects) half = default;
+            (long bytes, int objects, int pieces) half = default;
             for (int step = 1; step <= Steps; step++)
             {
-                if (_rig.Session != null && _random.Next(60) == 0 && Solve()) solved++;
+                if (step % TourEvery == 0) yield return Tour(step / TourEvery);
+                else if (_rig.Session != null && _random.Next(60) == 0 && Solve()) solved++;
                 else yield return Act();
                 yield return TouchRig.Frames(_random.Next(4));
                 _visits[_rig.Ui.Screen] = _visits.TryGetValue(_rig.Ui.Screen, out int n) ? n + 1 : 1;
@@ -59,20 +61,37 @@ namespace PrismPulse.App.Tests
             var end = Weigh();
             string visits = "";
             foreach (var pair in _visits) visits += " " + pair.Key + ":" + pair.Value;
-            Debug.Log($"SOAK solved {solved}, screens{visits}, managed {half.bytes / 1024} to {end.bytes / 1024} KB, objects {half.objects} to {end.objects}");
+            Debug.Log($"SOAK solved {solved}, screens{visits}, managed {half.bytes / 1024} to {end.bytes / 1024} KB, objects {half.objects} to {end.objects}, pieces {half.pieces} to {end.pieces}");
             Assert.Greater(solved, 10);
-            Assert.GreaterOrEqual(_visits.Count, 8, "screens seen:" + visits);
+            foreach (UiScreen screen in Enum.GetValues(typeof(UiScreen)))
+                if (screen != UiScreen.None) Assert.IsTrue(_visits.ContainsKey(screen), screen + " was never seen, only" + visits);
             Assert.Less(end.bytes - half.bytes, 6 << 20, "managed memory keeps growing");
-            Assert.Less(end.objects - half.objects, 400, "engine objects keep growing");
+            // The board keeps every piece it ever needed, about 16 objects each, for reuse. Nothing else may pile up.
+            Assert.Less(end.pieces, 150, "pieces are not reused");
+            Assert.LessOrEqual(end.objects - half.objects, (end.pieces - half.pieces) * 20 + 50, "engine objects keep growing");
             new ProgressStore(_rig.Save).Load(out var saved);
             Assert.AreEqual(_rig.Game.Progress.TotalSolved, saved.TotalSolved, "every solve is on the disk");
         }
 
-        private static (long bytes, int objects) Weigh()
+        private (long bytes, int objects, int pieces) Weigh()
         {
             GC.Collect();
             GC.WaitForPendingFinalizers();
-            return (GC.GetTotalMemory(true), Resources.FindObjectsOfTypeAll<UnityEngine.Object>().Length);
+            int pieces = TouchRig.Get<List<PieceView>>(_rig.Board, "_active").Count;
+            foreach (var spare in TouchRig.Get<Dictionary<int, Stack<PieceView>>>(_rig.Board, "_pool").Values) pieces += spare.Count;
+            return (GC.GetTotalMemory(true), Resources.FindObjectsOfTypeAll<UnityEngine.Object>().Length, pieces);
+        }
+
+        /// <summary>Chance rarely leads to the end of a chapter or to a daily puzzle, so go there on purpose now and then.</summary>
+        private IEnumerator Tour(int stop)
+        {
+            if (stop % 2 == 0) { _rig.Ui.ShowChapterFinished(1); yield break; }
+            _rig.Ui.ShowDaily();
+            _visits[UiScreen.Daily] = _visits.TryGetValue(UiScreen.Daily, out int n) ? n + 1 : 1;
+            yield return new WaitForSecondsRealtime(0.5f); // screens fade in real time, and take no touches before
+            yield return _rig.Tap(_rig.At(_rig.Find<VisualElement>("dailyList")[stop % PlayerProgress.DailyWindow]));
+            yield return TouchRig.Until(() => _rig.Session != null, "a daily puzzle");
+            Assert.AreEqual("daily", _rig.Session.Level.Tag);
         }
 
         /// <summary>Play the known solution, so that the screens after a solve come up too.</summary>
