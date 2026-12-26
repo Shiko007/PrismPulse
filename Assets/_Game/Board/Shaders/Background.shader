@@ -24,25 +24,29 @@ Shader "PrismPulse/Background"
                 float4 _Top, _Bottom, _GlowA, _GlowB;
             CBUFFER_END
 
-            float4 Vert(float4 p : POSITION) : SV_POSITION { return float4(p.xy, UNITY_RAW_FAR_CLIP_VALUE, 1); }
-
-            half4 Frag(float4 cs : SV_POSITION) : SV_Target
+            struct Out { float4 cs : SV_POSITION; float2 uv : TEXCOORD0; };
+            Out Vert(float4 p : POSITION)
             {
-                float2 uv = cs.xy / _ScaledScreenParams.xy;
-                #if UNITY_UV_STARTS_AT_TOP
-                uv.y = 1 - uv.y;
-                #endif
+                Out o;
+                o.cs = float4(p.xy, UNITY_RAW_FAR_CLIP_VALUE, 1);
+                o.uv = float2(p.x, p.y * _ProjectionParams.x) * 0.5 + 0.5; // upright whichever way the target is stored
+                return o;
+            }
+
+            half4 Frag(Out i) : SV_Target
+            {
+                float2 uv = i.uv;
                 float aspect = _ScaledScreenParams.x / _ScaledScreenParams.y;
                 float2 p = (uv - 0.5) * float2(aspect, 1) / max(aspect, 0.6);
                 half3 c = lerp(_Bottom.rgb, _Top.rgb, smoothstep(0.0, 1.0, uv.y));
                 float t = _BoardTime * 0.05 * _BoardFlow;
-                float2 a = p - float2(-0.35 + 0.10 * sin(t), 0.42 + 0.06 * cos(t * 0.8));
-                float2 b = p - float2(0.38 + 0.08 * cos(t * 0.7), -0.40 + 0.07 * sin(t * 1.1));
+                float2 a = p - float2(-0.35 + 0.10 * sin(t), -0.42 + 0.06 * cos(t * 0.8));
+                float2 b = p - float2(0.38 + 0.08 * cos(t * 0.7), 0.40 + 0.07 * sin(t * 1.1));
                 c += _GlowA.rgb * exp(-dot(a, a) * 4.5);
                 c += _GlowB.rgb * exp(-dot(b, b) * 5.5);
                 c *= 1 - 0.5 * saturate(dot(p, p));
                 // One 8-bit step of noise, so dark gradients never band.
-                float noise = frac(52.9829189 * frac(dot(cs.xy, float2(0.06711056, 0.00583715))));
+                float noise = frac(52.9829189 * frac(dot(i.cs.xy, float2(0.06711056, 0.00583715))));
                 c += (noise - 0.5) * 0.0011;
                 return half4(max(c, 0), 1);
             }

@@ -187,9 +187,8 @@ Shader "PrismPulse/Fx"
                 if (kind == SOCKET)
                 {
                     // Where a held piece may go. value 1 = it would land here
-                    float d = abs(max(abs(p.x), abs(p.y)) - 0.86);
-                    float rr = Box(p, 0.62) - 0.24;
-                    d = abs(rr);
+                    float rr = r - 0.88;
+                    float d = abs(rr);
                     half ring = exp(-d * d * lerp(900, 300, value));
                     half fill = saturate(-rr * 5) * (0.06h + 0.16h * value);
                     half beat = 1 + 0.2h * _BoardFlow * sin(age * 5);

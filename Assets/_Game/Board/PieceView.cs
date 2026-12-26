@@ -11,7 +11,7 @@ namespace PrismPulse.Board
     internal sealed class PieceView
     {
         private const float TurnTime = 0.16f, CarryTime = 0.18f, ShakeTime = 0.32f, PopTime = 0.38f, HopTime = 0.4f;
-        private const float HeldHeight = 0.42f, HeldScale = 1.08f;
+        private const float HeldHeight = 0.55f, HeldScale = 1.12f;
         private static readonly int TintId = Shader.PropertyToID("_Tint"), InnerId = Shader.PropertyToID("_Inner"),
             PulseId = Shader.PropertyToID("_Pulse"), ColorId = Shader.PropertyToID("_Color");
         private static readonly Vector4 Clear = new Vector4(0.55f, 0.72f, 1f, 0.16f);
@@ -223,7 +223,7 @@ namespace PrismPulse.Board
                     // Idle pieces stay neutral: coloured light on the board always means real light. The marks of clear
                     // glass (its white bars, the prism's red, green and blue exits) always show, so turns can be planned.
                     bool coil = Kind == PieceKind.Fiber;
-                    _innerTo = Palette.Light(light, coil ? 0.30f : 0.42f);
+                    _innerTo = Palette.Light(light, (coil ? 0.30f : 0.42f) * Calm(light));
                     _emitTo = coil ? (light == LightColor.None ? new Vector4(0.10f, 0.115f, 0.14f, 1) : Palette.Light(light, 0.8f))
                         : light == LightColor.None ? new Vector4(0.50f, 0.55f, 0.62f, 1) : new Vector4(0.95f, 1.0f, 1.08f, 1);
                     break;
@@ -237,6 +237,10 @@ namespace PrismPulse.Board
             _emit = _emitTo;
             TickLight(0);
         }
+
+        // Mixed light is brighter; keep the shape of the glass readable in it.
+        private static float Calm(LightColor light) =>
+            light == LightColor.White ? 0.42f : light == LightColor.Red || light == LightColor.Green || light == LightColor.Blue ? 1 : 0.7f;
 
         private void TickLight(float dt)
         {

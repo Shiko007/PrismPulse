@@ -22,7 +22,7 @@ Shader "PrismPulse/Shard"
                 half3 env = ShardEnv(reflect(-i.v, n));
                 half on = saturate(_Lit);
                 half3 dark = _Color.rgb * (0.03h + 0.10h * edge) + env * (0.10h + 0.55h * edge);
-                half3 lit = _Color.rgb * (0.30h + 0.70h * edge) * max(1, _Lit) + env * (0.06h + 0.4h * edge);
+                half3 lit = _Color.rgb * _Color.rgb * 0.25h + _Color.rgb * (0.16h + 0.75h * edge) * max(1, _Lit) + env * (0.03h + 0.3h * edge);
                 return half4(lerp(dark, lit, on), lerp(0.72h + 0.2h * edge, 0.35h + 0.35h * edge, on));
             }
             ENDHLSL

@@ -562,7 +562,7 @@ namespace PrismPulse.Board
                 bool satisfied = piece.Mood == Mood.Satisfied;
                 if (piece.Kind == PieceKind.Target)
                 {
-                    _fx.Add(FxKind.Ring, ground + new Vector3(0, 0.07f + lift, 0), 0.50f * s, Palette.Light(piece.Color, satisfied ? 1.5f : 0.75f), satisfied ? 1 : 0);
+                    _fx.Add(FxKind.Ring, ground + new Vector3(0, 0.14f + lift, 0), 0.53f * s, Palette.Light(piece.Color, satisfied ? 1.4f : 0.9f), satisfied ? 1 : 0);
                     if (satisfied) _fx.Add(FxKind.Pool, ground, 1.25f, Palette.Light(piece.Color, 0.9f), 0, 0, _flareAt[i]);
                     if (_burstAt[i] >= 0 && now - _burstAt[i] < 0.8f && !_reducedMotion)
                         _fx.Add(FxKind.Burst, ground + new Vector3(0, 0.5f, 0), 1.35f, Palette.Light(piece.Color, 1.6f), 0, 0, _burstAt[i]);
@@ -575,7 +575,12 @@ namespace PrismPulse.Board
                 }
                 Marks(board, i, piece, ground, lift, s);
             }
-            if (_dragging) SocketMarks(board);
+            if (_dragging)
+            {
+                SocketMarks(board);
+                var held = _at[_pressed];
+                _fx.Add(FxKind.Ring, held.Ground + new Vector3(0, held.Lift + 0.05f, 0), 0.60f, new Vector4(0.7f, 0.85f, 1.1f, 1), 0.5f);
+            }
             if (_hasHint) HintMarks(board);
             _fx.End();
         }

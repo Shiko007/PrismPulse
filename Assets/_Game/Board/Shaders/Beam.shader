@@ -85,7 +85,8 @@ Shader "PrismPulse/Beam"
                 half core = 1 - smoothstep(_Core * 0.55, _Core * 1.35, d);
                 half halo = exp(-d * d / (_Halo * _Halo)) + 0.22h * saturate(1 - d / 0.30) * saturate(1 - d / 0.30);
                 half tip = exp(-abs(i.a.x - i.a.z) * 7) * step(i.a.z, i.b.x - 0.01);
-                half3 hot = i.color.rgb + 0.10h;
+                // The core keeps its hue: a blue beam must not turn cyan just because it is bright.
+                half3 hot = i.color.rgb * i.color.rgb * 0.45h + i.color.rgb * 0.55h + 0.035h;
                 half3 c = hot * core * _CoreGain * energy + i.color.rgb * halo * _HaloGain * energy;
                 c += hot * tip * (core + halo * 0.6h) * 1.5h;
                 return half4(c * Life(i), 0);

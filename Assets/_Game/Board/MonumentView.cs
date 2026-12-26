@@ -64,7 +64,7 @@ namespace PrismPulse.Board
                     _shards[i] = new Material(_library.Shard) { hideFlags = HideFlags.HideAndDontSave };
                     _cores[i] = new Material(_library.ShardCore) { hideFlags = HideFlags.HideAndDontSave };
                 }
-                var color = Palette.Linear(Color.Lerp(theme.MonumentLow, theme.MonumentHigh, i / (ShardCount - 1f)));
+                var color = Palette.Linear(Between(theme.MonumentLow, theme.MonumentHigh, i / (ShardCount - 1f)));
                 _shards[i].SetVector(ColorId, color);
                 _cores[i].SetVector(ColorId, color);
             }
@@ -82,6 +82,14 @@ namespace PrismPulse.Board
             }
             _height = bounds.max.y;
             _width = Mathf.Max(bounds.size.x, bounds.size.z);
+        }
+
+        /// <summary>Blend around the colour circle, so the middle of a sculpture stays vivid.</summary>
+        private static Color Between(Color a, Color b, float t)
+        {
+            Color.RGBToHSV(a, out float h0, out float s0, out float v0);
+            Color.RGBToHSV(b, out float h1, out float s1, out float v1);
+            return Color.HSVToRGB(Mathf.Repeat(h0 + Mathf.DeltaAngle(h0 * 360, h1 * 360) / 360 * t, 1), Mathf.Lerp(s0, s1, t), Mathf.Lerp(v0, v1, t));
         }
 
         private void LateUpdate() => Tick(Mathf.Min(Time.deltaTime, 0.05f));

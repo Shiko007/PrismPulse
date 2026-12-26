@@ -41,6 +41,7 @@ namespace PrismPulse.Board.Editor
                 Shot("optics-wide", Wide, WideBars, 8, Optics(), s => Run(2));
                 Shot("small-phone", Phone, Bars, 1, Small(), s => Run(2));
                 Shot("symbols-phone", Phone, Bars, 4, Optics(), s => { _view.ColorSymbols = true; Run(2); });
+                Shot("idle-phone", Phone, Bars, 7, Idle(), s => Run(2));
                 Shot("trouble-phone", Phone, Bars, 3, Trouble(), s => { _view.ColorSymbols = false; Run(2); });
                 Shot("hint-turn", Phone, Bars, 2, Small(), s => { Run(2); _view.ShowHint(Move.Turn(s.Board.Index(3, 3))); Run(0.55f); });
                 Shot("hint-carry", Phone, Bars, 5, Optics(), s => { Run(2); _view.ShowHint(Move.Carry(s.Board.Index(2, 2), s.Board.Index(0, 5))); Run(0.55f); });
@@ -131,6 +132,7 @@ namespace PrismPulse.Board.Editor
         private static void Save(RenderTexture target, string name)
         {
             _stage.Camera.Render();
+            if (Environment.GetEnvironmentVariable("TWICE") != null) { Run(0.02f); _stage.Camera.Render(); }
             var flat = new RenderTexture(target.width, target.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             Graphics.Blit(target, flat);
             RenderTexture.active = flat;
@@ -194,6 +196,26 @@ namespace PrismPulse.Board.Editor
             Put(b, 3, 5, PieceKind.Target, 0, LightColor.Red, 0, false);
             Put(b, 2, 0, PieceKind.Target, 0, LightColor.Magenta, 0, false);
             Put(b, 2, 4, PieceKind.Wall, 0, LightColor.None, 0, false);
+            return Level(b);
+        }
+
+        /// <summary>Unlit pieces: nothing here may look like light, and every kind must be told apart by its shape.</summary>
+        internal static LevelData Idle()
+        {
+            var b = new BoardState(6, 8);
+            var kinds = new[] { PieceKind.Mirror, PieceKind.FlatMirror, PieceKind.Splitter, PieceKind.Prism, PieceKind.Wedge, PieceKind.Dichroic };
+            for (int i = 0; i < 6; i++)
+            {
+                Put(b, i, 1, kinds[i], 0, i == 5 ? LightColor.Red : LightColor.None);
+                Put(b, i, 2, kinds[i], 1, i == 5 ? LightColor.Green : LightColor.None);
+                Put(b, i, 4, PieceKind.Filter, 0, (LightColor)(i + 1), 0, false);
+                Put(b, i, 5, PieceKind.Target, 0, (LightColor)(i + 1), 0, false);
+                Put(b, i, 6, PieceKind.Fiber, i % 4, LightColor.None, (byte)(i / 2 + 1));
+            }
+            Put(b, 0, 0, PieceKind.Source, 0, LightColor.Red, 0, false);
+            Put(b, 5, 0, PieceKind.Source, 0, LightColor.Blue, 0, false);
+            Put(b, 3, 0, PieceKind.Target, 0, LightColor.White, 0, false);
+            b.Sockets[b.Index(1, 2)] = b.Sockets[b.Index(3, 2)] = b.Sockets[b.Index(2, 7)] = true;
             return Level(b);
         }
 

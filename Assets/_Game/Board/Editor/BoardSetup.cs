@@ -65,7 +65,7 @@ namespace PrismPulse.Board.Editor
         private static void Materials(PieceLibrary l)
         {
             l.Frame = Mat("Frame", "Frame", ("_Base", new Vector4(0.050f, 0.056f, 0.082f, 1)), ("_Reflect", 0.85f), ("_Catch", 0.9f));
-            l.Mirror = Mat("Mirror", "Frame", ("_Base", new Vector4(0.42f, 0.47f, 0.56f, 1)), ("_Reflect", 0.9f), ("_Catch", 0.6f), ("_Silver", 0.42f));
+            l.Mirror = Mat("Mirror", "Frame", ("_Base", new Vector4(0.42f, 0.47f, 0.56f, 1)), ("_Reflect", 0.9f), ("_Catch", 0.6f), ("_Silver", 0.34f));
             l.Rim = Mat("Rim", "Frame", ("_Base", new Vector4(0.03f, 0.035f, 0.06f, 1)), ("_Reflect", 0.7f), ("_Catch", 0.8f));
             l.Stone = Mat("Stone", "Slate", ("_Base", new Vector4(0.055f, 0.058f, 0.080f, 1)), ("_Checker", 0f), ("_Receive", 0.8f));
             l.Slate = Mat("Slate", "Slate", ("_Base", new Vector4(0.02f, 0.024f, 0.045f, 1)), ("_Checker", 0.09f), ("_Receive", 1f));
@@ -120,13 +120,13 @@ namespace PrismPulse.Board.Editor
             Color C(int i) { ColorUtility.TryParseHtmlString("#" + c[i], out var color); return color; }
             return new ChapterTheme
             {
-                Name = name, Top = C(0), Bottom = C(1), GlowA = C(2), GlowB = C(3), Slate = C(4), Rim = C(5), Studio = C(6), MonumentLow = C(7), MonumentHigh = C(8)
+                Name = name, Bottom = C(0), Top = C(1), GlowA = C(2) * 0.9f, GlowB = C(3) * 0.9f, Slate = Color.Lerp(C(4), Color.black, 0.14f), Rim = C(5), Studio = C(6), MonumentLow = C(7), MonumentHigh = C(8)
             };
         }
 
         // ---------------------------------------------------------------- models
 
-        private enum Slots { Piece, Mount, Tile, Socket, Rim, Monument }
+        private enum Slots { Piece, Mount, Tile, Socket, Rim, Monument, MonumentBase }
 
         private struct Part
         {
@@ -171,7 +171,7 @@ namespace PrismPulse.Board.Editor
                 child.transform.localScale = part.Scale;
                 child.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
                 var materials = new Material[part.Slots.Length];
-                for (int i = 0; i < materials.Length; i++) materials[i] = Slot(l, part.Slots[i], slots);
+                for (int i = 0; i < materials.Length; i++) materials[i] = Slot(l, part.Slots[i], slots == Slots.Monument && part.Name == "Base" ? Slots.MonumentBase : slots);
                 Quiet(child.AddComponent<MeshRenderer>()).sharedMaterials = materials;
             }
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Root}/Prefabs/{folder}/{name}.prefab");
@@ -185,7 +185,7 @@ namespace PrismPulse.Board.Editor
             if (slots == Slots.Rim) return l.Rim;
             if (slots == Slots.Socket && slot == "Glow") return l.SocketGlow;
             if (slots == Slots.Socket && slot == "Stone") return l.Slate;
-            if (slots == Slots.Mount && slot == "Glow") return l.MountGlow;
+            if ((slots == Slots.Mount || slots == Slots.MonumentBase) && slot == "Glow") return l.MountGlow;
             if (slots == Slots.Monument && slot == "Glass") return l.Shard;
             if (slots == Slots.Monument && slot == "Glow") return l.ShardCore;
             switch (slot)
