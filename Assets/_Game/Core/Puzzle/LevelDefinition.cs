@@ -37,8 +37,7 @@ namespace PrismPulse.Core.Puzzle
         /// </summary>
         public BoardState ToBoardState()
         {
-            // Board is always 5x5; tiles are placed at their defined positions
-            var board = new BoardState(5, 5);
+            var board = new BoardState(Width, Height);
 
             foreach (var def in Tiles)
             {

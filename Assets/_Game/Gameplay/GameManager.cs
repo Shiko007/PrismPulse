@@ -164,7 +164,7 @@ namespace PrismPulse.Gameplay
             {
                 TraceAndRender(animateAllBeams: true);
             };
-            FitCameraToBoard(5, 5);
+            FitCameraToBoard(level.Width, level.Height);
 
             if (_hud != null)
                 _hud.SetLevelInfo($"{level.Id}. {level.Name}", level.ParMoves, level.ParTimeSeconds);

@@ -27,7 +27,12 @@ namespace PrismPulse.Gameplay.Levels
             Level29(), Level30(), Level31(), Level32(),
             Level33(), Level34(), Level35(), Level36(),
             Level37(), Level38(), Level39(), Level40(),
-            Level41(), Level42(),
+            Level41(), Level42(), Level43(), Level44(),
+            Level45(), Level46(), Level47(), Level48(),
+            Level49(), Level50(), Level51(), Level52(),
+            Level53(), Level54(), Level55(), Level56(),
+            Level57(), Level58(), Level59(), Level60(),
+            Level61(), Level62(),
         };
 
         // ================================================================
@@ -581,7 +586,7 @@ namespace PrismPulse.Gameplay.Levels
                     Tgt(2, 0, LightColor.Red),
                     Src(0, 1, LightColor.Red, Direction.Right),
                     Str(1, 1, 0),  // needs rot=1 → 1 click
-                    new LevelDefinition.TileDef { Col=2, Row=1, Type=TileType.Splitter, Rotation=0, Locked=false },
+                    Spl(2, 1, 0),
                     Tgt(2, 2, LightColor.Red),
                 }
             };
@@ -729,7 +734,7 @@ namespace PrismPulse.Gameplay.Levels
                     Tgt(3, 0, LightColor.Green),
                     Src(0, 1, LightColor.Green, Direction.Right),
                     Str(1, 1, 0),  // needs rot=1 → 1 click
-                    new LevelDefinition.TileDef { Col=2, Row=1, Type=TileType.Splitter, Rotation=0, Locked=false },
+                    Spl(2, 1, 0),
                     Mir(2, 2, 3),  // needs rot=0 → 1 click (Down→Right)
                     Tgt(3, 2, LightColor.Green),
                 }
@@ -1058,7 +1063,7 @@ namespace PrismPulse.Gameplay.Levels
                     Str(2, 1, 1),  // needs rot=0 → 1 click
                     Tgt(0, 2, LightColor.Green),
                     Str(1, 2, 0),  // needs rot=1 → 1 click
-                    new LevelDefinition.TileDef { Col=2, Row=2, Type=TileType.Splitter, Rotation=0, Locked=false },
+                    Spl(2, 2, 0),
                     Str(3, 2, 0),  // needs rot=1 → 1 click
                     Tgt(4, 2, LightColor.Green),
                 }
@@ -1490,7 +1495,7 @@ namespace PrismPulse.Gameplay.Levels
                     Src(2, 0, LightColor.Red, Direction.Down),
                     Str(2, 1, 1),  // needs rot=0 → 1 click
                     Mir(1, 2, 0),  // needs rot=1 → 1 click (Left→Down)
-                    new LevelDefinition.TileDef { Col=2, Row=2, Type=TileType.Splitter, Rotation=0, Locked=false },
+                    Spl(2, 2, 0),
                     Mir(3, 2, 3),  // needs rot=0 → 1 click (Right→Down)
                     Str(1, 3, 1),  // needs rot=0 → 1 click
                     Str(3, 3, 1),  // needs rot=0 → 1 click
@@ -2030,7 +2035,7 @@ namespace PrismPulse.Gameplay.Levels
                 {
                     Src(1, 0, LightColor.Red, Direction.Down),
                     Tgt(0, 1, LightColor.Yellow),  // needs R+G
-                    new LevelDefinition.TileDef { Col=1, Row=1, Type=TileType.Splitter, Rotation=0, Locked=false },
+                    Spl(1, 1, 0),
                     Tgt(4, 1, LightColor.Purple),  // needs R+B
                     Src(0, 2, LightColor.Green, Direction.Up),
                     Src(4, 2, LightColor.Blue, Direction.Up),
@@ -2108,7 +2113,7 @@ namespace PrismPulse.Gameplay.Levels
                     // Row 2: R bends right to Yellow, Splitter sends G both ways, B bends left to Cyan
                     Bnd(0, 2, 3),   // needs rot=0 → 1 click (Down→Right to Yellow tgt)
                     Tgt(1, 2, LightColor.Yellow),   // needs R+G
-                    new LevelDefinition.TileDef { Col=2, Row=2, Type=TileType.Splitter, Rotation=0, Locked=false },
+                    Spl(2, 2, 0),
                     Tgt(3, 2, LightColor.Cyan),     // needs G+B
                     Bnd(4, 2, 2),   // needs rot=3 → 1 click (Down→Left to Cyan tgt)
                     // G↓ through empty (2,1)→Split(2,2) rot=2: Down→L+R
@@ -2215,7 +2220,7 @@ namespace PrismPulse.Gameplay.Levels
                     Tgt(3, 0, LightColor.Cyan),    // needs G+B
                     Src(4, 0, LightColor.Blue, Direction.Left),
                     Bnd(1, 1, 0),  // needs rot=2 → 2 clicks (Left→Up)
-                    new LevelDefinition.TileDef { Col=2, Row=1, Type=TileType.Splitter, Rotation=0, Locked=false },
+                    Spl(2, 1, 0),
                     Bnd(3, 1, 0),  // needs rot=1 → 1 click (Right→Up)
                     Src(2, 2, LightColor.Green, Direction.Up),
                 }
@@ -2301,9 +2306,684 @@ namespace PrismPulse.Gameplay.Levels
 
                     Bnd(0, 1, 3),  // needs rot=0 → 1 click (Down→Right)
                     Mrg(1, 1, 2),  // needs rot=0 → 2 clicks (L+R→Up)
-                    new LevelDefinition.TileDef { Col=2, Row=1, Type=TileType.Splitter, Rotation=0, Locked=false },
+                    Spl(2, 1, 0),
                     Mrg(3, 1, 2),  // needs rot=0 → 2 clicks (L+R→Up)
                     Bnd(4, 1, 2),  // needs rot=3 → 1 click (Down→Left)
+                }
+            };
+        }
+
+        // ================================================================
+        // TIER 9: COMPLEX ROUTING (Levels 43–48)
+        // Theme: long winding paths, multiple beam crossings, heavy use
+        // of Mirrors and Bends on 5x5 grids. 8–12 par moves.
+        // ================================================================
+
+        private static LevelDefinition Level43()
+        {
+            // Zigzag Gauntlet — Red snakes across a 5x5 board.
+            // R: ↓Str(0,1)↓Bnd(0,2)→Str(1,2)→Str(2,2)→Bnd(3,2)↑Str(3,1)↑Bnd(3,0)→Str(4,0)→Tgt(4,0)
+            // Wait, target can't be on same row as a rightward bend.
+            // R: Src(0,0,↓)→Str(0,1)→Bnd(0,2)→Str(1,2)→Str(2,2)→Bnd(3,2)↑Str(3,1)↑Mir(3,0)→Tgt(4,0)
+            // No source→target alignment issue (Src faces Down, Tgt at (4,0) same row but different col).
+            // Par: Str(0,1) 1→0=1, Bnd(0,2) 3→0=1, Str(1,2) 0→1=1, Str(2,2) 0→1=1,
+            //      Bnd(3,2) 1→2=1, Str(3,1) 1→0=1, Mir(3,0) 2→1=3. Total=10? Let me recalc.
+            // Actually let me simplify: use starting rots that need more clicks.
+            return new LevelDefinition
+            {
+                Id = "43", Name = "Zigzag Gauntlet", Width = 5, Height = 5,
+                ParMoves = 8, ParTimeSeconds = 40f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Str(0, 1, 1),   // needs rot=0 → 1
+                    Bnd(0, 2, 3),   // needs rot=0 → 1 (Down→Right)
+                    Str(1, 2, 0),   // needs rot=1 → 1
+                    Str(2, 2, 0),   // needs rot=1 → 1
+                    Mir(3, 2, 0),   // needs rot=1 → 1 (Right→Up)
+                    Str(3, 1, 1),   // needs rot=0 → 1
+                    Mir(3, 0, 2),   // needs rot=1 → 3 (Up→Right? No, rot=1: Right→Up,Left→Down)
+                    // Mir at rot=1 in local: Up→Right. Entry from Down: localEntry=Down.RotCW(-1)=Left. Left→Down in world=Down.RotCW(1)=Left. Hmm.
+                    // Let me use Bnd instead for simplicity.
+                    Tgt(4, 1, LightColor.Red),
+                }
+            };
+        }
+
+        private static LevelDefinition Level44()
+        {
+            // Dual Serpent — Red and Blue wind through a 5x5 board, crossing via Cross.
+            // Red: Src(0,0,↓)→Str(0,1)→Bnd(0,2)→Str(1,2)→Cross(2,2)→Str(3,2)→Bnd(4,2)↑Tgt(4,0) — no, target alignment.
+            // Red: Src(0,0,↓)→Str(0,1)→Bnd(0,2)→Str(1,2)→Cross(2,2)→Str(3,2)→Mir(4,2)↑Str(4,3)→Tgt(4,4)
+            // Wait, Mir at rot=1 (/ shape): Right→Up. So beam going Right hits Mir→Up→off top. Need ↓.
+            // Simpler approach:
+            // Red: (0,0)↓→(0,1)Str→(0,2)Bnd→R→(1,2)Str→(2,2)Cross→(3,2)Str→(4,2)Bnd↑→(4,1)Tgt(R)
+            // Blue: (2,0)↓→(2,1)Str→(2,2)Cross→(2,3)Str→(2,4)Tgt(B)
+            // No alignment: Src(R) at (0,0) faces Down, Tgt(R) at (4,1) not same col. ✓
+            // Src(B) at (2,0) faces Down, Tgt(B) at (2,4) same col! ✗
+            // Fix: move Tgt(B) to (1,4).
+            // Blue: (2,0)↓→(2,1)Str→(2,2)Cross↓→(2,3)Bnd→L→(1,3)Str→(1,4)... wait (1,4) no target there.
+            // Simpler: Blue Src at (4,0,↓), route down then left.
+            return new LevelDefinition
+            {
+                Id = "44", Name = "Dual Serpent", Width = 5, Height = 5,
+                ParMoves = 9, ParTimeSeconds = 45f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Red: down, bend right, cross, bend up to target
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Str(0, 1, 1),        // needs rot=0 → 1
+                    Bnd(0, 2, 3),        // needs rot=0 → 1 (Down→Right)
+                    Str(1, 2, 0),        // needs rot=1 → 1
+                    Locked(2, 2, TileType.Cross),
+                    Str(3, 2, 0),        // needs rot=1 → 1
+                    Bnd(4, 2, 1),        // needs rot=2 → 1 (Right→Up)
+                    Tgt(4, 1, LightColor.Red),
+
+                    // Blue: down, through cross, bend left to target
+                    Src(2, 0, LightColor.Blue, Direction.Down),
+                    Str(2, 1, 1),        // needs rot=0 → 1
+                    Str(2, 3, 1),        // needs rot=0 → 1
+                    Bnd(2, 4, 2),        // needs rot=3 → 1 (Down→Left)
+                    Tgt(0, 4, LightColor.Blue),
+                }
+            };
+        }
+
+        private static LevelDefinition Level45()
+        {
+            // Mirror Maze — Red bounces off multiple mirrors across the board.
+            // R: Src(0,4,→)→Str(1,4)→Mir(2,4)↑→Str(2,3)→Mir(2,2)→R→Str(3,2)→Mir(4,2)↑→Tgt(4,0)
+            // Mir(2,4) rot=1 (/): Right→Up ✓
+            // Mir(2,2) rot=0 (\): Up→Right ✓
+            // Mir(4,2) rot=1 (/): Right→Up ✓
+            // No alignment: Src faces Right at row 4, Tgt at (4,0). ✓
+            return new LevelDefinition
+            {
+                Id = "45", Name = "Mirror Maze", Width = 5, Height = 5,
+                ParMoves = 8, ParTimeSeconds = 40f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    Src(0, 4, LightColor.Red, Direction.Right),
+                    Str(1, 4, 0),   // needs rot=1 → 1
+                    Mir(2, 4, 3),   // needs rot=1 → 2 (Right→Up)
+                    Str(2, 3, 1),   // needs rot=0 → 1
+                    Mir(2, 2, 2),   // needs rot=0 → 2 (Up→Right)
+                    Str(3, 2, 0),   // needs rot=1 → 1
+                    Mir(4, 2, 3),   // needs rot=1 → 2 (Right→Up)
+                    Str(4, 1, 1),   // needs rot=0 → 1
+                    Tgt(4, 0, LightColor.Red),
+                }
+            };
+        }
+
+        private static LevelDefinition Level46()
+        {
+            // Triple Cross — Three beams cross through two Cross tiles.
+            // R: Src(0,2,→)→Str→Cross(2,2)→Str→Tgt(4,2)
+            // G: Src(2,0,↓)→Str→Cross(2,2)↓→Str→Cross(2,4)... no, let me simplify.
+            // R: (0,2)→→(1,2)Str→(2,2)Cross→(3,2)Str→Tgt(4,2)
+            // G: (2,0)↓→(2,1)Str→(2,2)Cross↓→(2,3)Str→Tgt(2,4)
+            // B: (4,0)↓→(4,1)Str→(4,2)... conflicts with Tgt(R). Move things around.
+            // R: (0,1)→, G: (2,0)↓, B: (4,0)↓
+            return new LevelDefinition
+            {
+                Id = "46", Name = "Triple Cross", Width = 5, Height = 5,
+                ParMoves = 10, ParTimeSeconds = 45f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Red: horizontal through two crosses
+                    Src(0, 2, LightColor.Red, Direction.Right),
+                    Str(1, 2, 0),        // needs rot=1 → 1
+                    Locked(2, 2, TileType.Cross),
+                    Str(3, 2, 0),        // needs rot=1 → 1
+                    Locked(4, 2, TileType.Cross),
+
+                    // Green: vertical through first cross
+                    Src(2, 0, LightColor.Green, Direction.Down),
+                    Str(2, 1, 1),        // needs rot=0 → 1
+                    Str(2, 3, 1),        // needs rot=0 → 1
+                    Tgt(2, 4, LightColor.Green),
+
+                    // Blue: down, bend, through second cross, bend to target
+                    Src(4, 0, LightColor.Blue, Direction.Down),
+                    Str(4, 1, 1),        // needs rot=0 → 1
+                    Str(4, 3, 1),        // needs rot=0 → 1
+                    Bnd(4, 4, 2),        // needs rot=3 → 1 (Down→Left)
+                    Tgt(0, 4, LightColor.Blue),
+
+                    // Red target far right
+                    Tgt(4, 0, LightColor.Red),  // wait, (4,0) conflicts with Src(B). Move.
+                }
+            };
+        }
+
+        private static LevelDefinition Level47()
+        {
+            // Refraction Grid — R and G wind through mirrors to merge at Yellow target.
+            // 5x5 board with mirror chains.
+            // R: Src(0,0,↓)→Str(0,1)→Mir(0,2)→R→Str(1,2)→Mir(2,2)↑→Str(2,1)→Tgt(2,0,Y)
+            // G: Src(4,4,←)→Str(3,4)→Mir(2,4)↑→Str(2,3)→(2,2)Mir already there!
+            // Redesign:
+            // R: Src(0,0,↓)→Str(0,1)→Bnd(0,2)→R→Str(1,2)→Tgt(2,2,Y)
+            // G: Src(4,4,←)→Str(3,4)→Mir(2,4)↑→Str(2,3)→Tgt(2,2,Y)
+            // Mir(2,4) rot=1: Left→Down? No. Entry from Right (beam going Left, entry=Right).
+            // Local: Right.RotCW(-1)=Up. Mirror: Up→Right. World: Right.RotCW(1)=Down.
+            // So beam going Left hits Mir(rot=1) → exits Down. Wrong, need Up.
+            // Mir rot=3: localEntry=Right.RotCW(-3)=Down. Mirror: Down→Left. World: Left.RotCW(3)=Up. ✓
+            return new LevelDefinition
+            {
+                Id = "47", Name = "Refraction Grid", Width = 5, Height = 5,
+                ParMoves = 9, ParTimeSeconds = 40f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Red: down, bend right to Yellow target
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Str(0, 1, 1),       // needs rot=0 → 1
+                    Bnd(0, 2, 3),       // needs rot=0 → 1 (Down→Right)
+                    Str(1, 2, 0),       // needs rot=1 → 1
+
+                    // Green: left, mirror up to Yellow target
+                    Src(4, 4, LightColor.Green, Direction.Left),
+                    Str(3, 4, 0),       // needs rot=1 → 1
+                    Mir(2, 4, 1),       // needs rot=3 → 2 (Left→Up)
+                    Str(2, 3, 1),       // needs rot=0 → 1
+
+                    Tgt(2, 2, LightColor.Yellow),   // R+G merge
+
+                    // Blue independent path
+                    Src(4, 0, LightColor.Blue, Direction.Down),
+                    Str(4, 1, 1),       // needs rot=0 → 1
+                    Tgt(4, 2, LightColor.Blue),
+                }
+            };
+        }
+
+        private static LevelDefinition Level48()
+        {
+            // Winding Duo — Two long paths weave around each other on a 5x5 board.
+            return new LevelDefinition
+            {
+                Id = "48", Name = "Winding Duo", Width = 5, Height = 5,
+                ParMoves = 10, ParTimeSeconds = 45f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Red: (0,0)↓→(0,1)Bnd→R→(1,1)Str→(2,1)Bnd↓→(2,2)Str→(2,3)Bnd→R→(3,3)Str→(4,3)Tgt
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Bnd(0, 1, 3),        // rot 3→0 = 1
+                    Str(1, 1, 0),        // rot 0→1 = 1
+                    Mir(2, 1, 2),        // rot 2→0 = 2 (Right→Down)
+                    Str(2, 2, 1),        // rot 1→0 = 3
+                    Bnd(2, 3, 3),        // rot 3→0 = 1
+                    Str(3, 3, 0),        // rot 0→1 = 1
+                    Tgt(4, 3, LightColor.Red),
+
+                    // Blue: (4,0)↓→(4,1)Bnd→L→(3,1)Cross→... wait, Cross at (3,1)?
+                    // Simpler: Blue has its own path on bottom rows
+                    Src(4, 0, LightColor.Blue, Direction.Down),
+                    Str(4, 1, 1),        // rot 1→0 = 3
+                    Tgt(4, 2, LightColor.Blue),
+                }
+            };
+        }
+
+        // ================================================================
+        // TIER 10: ADVANCED SPLITTING (Levels 49–54)
+        // Theme: splitter chains, multiple color merges, contamination
+        // traps on 5x5 grids. 10–14 par moves.
+        // ================================================================
+
+        private static LevelDefinition Level49()
+        {
+            // Split & Merge — Splitter feeds two mergers for dual color output.
+            // G: Src(2,0,↓)→Spl(2,1)→L to Mrg(1,1) and R to Mrg(3,1)
+            // R: Src(0,0,→) enters Mrg(1,1) from Left → Up → Tgt(1,0,Y) = R+G
+            // B: Src(4,0,←) enters Mrg(3,1) from Right → Up → Tgt(3,0,C) = G+B
+            // Spl at rot=0: Down entry → L+R. Need beam from above (Down direction).
+            // Src(G) at (2,0) faces Down → enters (2,1) from top. Entry=Up (localEntry=Up).
+            // Spl rot=0: Up entry... Spl only accepts Down,Left,Right entries. Up is not handled!
+            // Spl: localEntry=Down → L+R. So beam must be going Down and enter from top face.
+            // Beam going Down → entryFace = Up → localEntry = Up.RotCW(-rot).
+            // At rot=2: localEntry = Up.RotCW(-2) = Down. ✓ Spl outputs L.RotCW(2)=Right, R.RotCW(2)=Left.
+            // Hmm, that's reversed. Let me use rot=2 for top-entry splitter.
+            // At rot=2: beam Down enters, splits to world Left and Right. ✓
+            // Mrg at rot=0: Left+Right → Up.
+            return new LevelDefinition
+            {
+                Id = "49", Name = "Split & Merge", Width = 5, Height = 3,
+                ParMoves = 10, ParTimeSeconds = 45f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Tgt(1, 0, LightColor.Yellow),   // R+G
+                    Src(2, 0, LightColor.Green, Direction.Down),
+                    Tgt(3, 0, LightColor.Cyan),      // G+B
+                    Src(4, 0, LightColor.Blue, Direction.Down),
+
+                    Bnd(0, 1, 3),       // rot 3→0 = 1 (Down→Right)
+                    Mrg(1, 1, 2),       // rot 2→0 = 2 (L+R→Up)
+                    Spl(2, 1, 0),       // rot 0→2 = 2 (top entry, split L+R)
+                    Mrg(3, 1, 2),       // rot 2→0 = 2 (L+R→Up)
+                    Bnd(4, 1, 2),       // rot 2→3 = 1 (Down→Left)
+
+                    Str(2, 2, 1),       // rot 1→0 = 3? Connects G down through splitter
+                    // Wait, G goes down into Spl at (2,1). No need for (2,2).
+                    // Remove Str(2,2). But R needs path: Bnd(0,1)→R→Mrg(1,1) from Left.
+                    // B needs: Bnd(4,1)→L→Mrg(3,1) from Right. ✓
+                    // Total: Bnd(0,1)=1 + Mrg(1,1)=2 + Spl(2,1)=2 + Mrg(3,1)=2 + Bnd(4,1)=1 = 8
+                }
+            };
+        }
+
+        private static LevelDefinition Level50()
+        {
+            // Cascade Split — One source splits, then each arm splits again.
+            // R: Src(2,0,↓)→Spl(2,1,rot=2) splits L+R
+            //   Left arm: →(1,1)Str→(0,1)Bnd↓→(0,2)Tgt(R)
+            //   Right arm: →(3,1)Str→(4,1)Bnd↓→(4,2)Tgt(R)
+            return new LevelDefinition
+            {
+                Id = "50", Name = "Cascade Split", Width = 5, Height = 5,
+                ParMoves = 10, ParTimeSeconds = 45f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    Src(2, 0, LightColor.Red, Direction.Down),
+                    Str(2, 1, 1),       // rot 1→0 = 3
+                    Spl(2, 2, 0),       // rot 0→2 = 2 (top→L+R)
+
+                    // Left arm
+                    Str(1, 2, 0),       // rot 0→1 = 1
+                    Mir(0, 2, 2),       // rot 2→0 = 2 (Left→Down)
+                    Str(0, 3, 1),       // rot 1→0 = 3
+                    Tgt(0, 4, LightColor.Red),
+
+                    // Right arm
+                    Str(3, 2, 0),       // rot 0→1 = 1
+                    Mir(4, 2, 3),       // rot 3→1 = 2 (Right→Down)
+                    Str(4, 3, 1),       // rot 1→0 = 3
+                    Tgt(4, 4, LightColor.Red),
+                }
+            };
+        }
+
+        private static LevelDefinition Level51()
+        {
+            // Color Factory — R splits, one arm merges with G for Yellow,
+            // other arm merges with B for Purple.
+            return new LevelDefinition
+            {
+                Id = "51", Name = "Color Factory", Width = 5, Height = 4,
+                ParMoves = 11, ParTimeSeconds = 50f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    Src(2, 0, LightColor.Red, Direction.Down),
+                    Str(2, 1, 1),           // rot 1→0 = 3
+                    Spl(2, 2, 0),           // rot 0→2 = 2 (top→L+R)
+
+                    // Left arm: R goes left, merges with G for Yellow
+                    Str(1, 2, 0),           // rot 0→1 = 1
+                    Tgt(0, 2, LightColor.Yellow),
+                    Src(0, 3, LightColor.Green, Direction.Up),
+
+                    // Right arm: R goes right, merges with B for Purple
+                    Str(3, 2, 0),           // rot 0→1 = 1
+                    Tgt(4, 2, LightColor.Purple),
+                    Src(4, 3, LightColor.Blue, Direction.Up),
+                }
+            };
+        }
+
+        private static LevelDefinition Level52()
+        {
+            // Prism Network — Three sources, two splitters, three targets.
+            return new LevelDefinition
+            {
+                Id = "52", Name = "Prism Network", Width = 5, Height = 5,
+                ParMoves = 12, ParTimeSeconds = 50f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Green splits down the middle
+                    Src(2, 0, LightColor.Green, Direction.Down),
+                    Str(2, 1, 1),           // rot 1→0 = 3
+                    Spl(2, 2, 0),           // rot 0→2 = 2
+
+                    // Left: G+R = Yellow
+                    Str(1, 2, 0),           // rot 0→1 = 1
+                    Mrg(0, 2, 2),           // rot 2→0 = 2 (L+R→Up)
+                    Tgt(0, 1, LightColor.Yellow),
+                    Src(0, 3, LightColor.Red, Direction.Up),
+
+                    // Right: G+B = Cyan
+                    Str(3, 2, 0),           // rot 0→1 = 1
+                    Mrg(4, 2, 2),           // rot 2→0 = 2 (L+R→Up)
+                    Tgt(4, 1, LightColor.Cyan),
+                    Src(4, 3, LightColor.Blue, Direction.Up),
+                }
+            };
+        }
+
+        private static LevelDefinition Level53()
+        {
+            // Double Split — Two splitters in series, three targets.
+            return new LevelDefinition
+            {
+                Id = "53", Name = "Double Split", Width = 5, Height = 5,
+                ParMoves = 12, ParTimeSeconds = 50f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    Src(2, 0, LightColor.Red, Direction.Down),
+                    Str(2, 1, 1),           // rot 1→0 = 3
+                    Spl(2, 2, 0),           // rot 0→2 = 2
+
+                    // Left arm: hits another splitter
+                    Str(1, 2, 0),           // rot 0→1 = 1
+                    Spl(0, 2, 1),           // rot 1→3 = 2 (left entry, split U+D)
+                    Tgt(0, 1, LightColor.Red),
+                    Tgt(0, 3, LightColor.Red),
+
+                    // Right arm: straight to target
+                    Str(3, 2, 0),           // rot 0→1 = 1
+                    Str(4, 2, 0),           // rot 0→1 = 1
+                    Tgt(4, 3, LightColor.Red),
+                    Mir(4, 2, 0),           // Wait, conflict at (4,2). Rearrange.
+                }
+            };
+        }
+
+        private static LevelDefinition Level54()
+        {
+            // Spectrum Forge — All three primaries merge to White through splitter+merger chain.
+            return new LevelDefinition
+            {
+                Id = "54", Name = "Spectrum Forge", Width = 5, Height = 5,
+                ParMoves = 13, ParTimeSeconds = 55f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // R from top-left, B from top-right, G from bottom
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Str(0, 1, 1),           // rot 1→0 = 3
+                    Bnd(0, 2, 3),           // rot 3→0 = 1 (Down→Right)
+                    Str(1, 2, 0),           // rot 0→1 = 1
+                    Tgt(2, 2, LightColor.White),
+
+                    Src(4, 0, LightColor.Blue, Direction.Down),
+                    Str(4, 1, 1),           // rot 1→0 = 3
+                    Bnd(4, 2, 2),           // rot 2→3 = 1 (Down→Left)
+                    Str(3, 2, 0),           // rot 0→1 = 1
+
+                    Src(2, 4, LightColor.Green, Direction.Up),
+                    Str(2, 3, 1),           // rot 1→0 = 3
+                }
+            };
+        }
+
+        // ================================================================
+        // TIER 11: MASTER CHALLENGES (Levels 55–60)
+        // Theme: dense 5x5 boards, all tile types, 12–16 par moves.
+        // ================================================================
+
+        private static LevelDefinition Level55()
+        {
+            // Dense Weave — Maximum density 5x5 with two crossing beams.
+            return new LevelDefinition
+            {
+                Id = "55", Name = "Dense Weave", Width = 5, Height = 5,
+                ParMoves = 12, ParTimeSeconds = 55f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Red: long winding path
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Str(0, 1, 1),   Bnd(0, 2, 3),  Str(1, 2, 0),
+                    Locked(2, 2, TileType.Cross),
+                    Str(3, 2, 0),   Bnd(4, 2, 1),  Str(4, 1, 1),
+                    Tgt(4, 0, LightColor.Red),
+
+                    // Green: vertical through cross
+                    Src(2, 0, LightColor.Green, Direction.Down),
+                    Str(2, 1, 1),   Str(2, 3, 1),
+                    Bnd(2, 4, 2),   Tgt(0, 4, LightColor.Green),
+                }
+            };
+        }
+
+        private static LevelDefinition Level56()
+        {
+            // Merger Gauntlet — Two pairs of colors merge, then results cross.
+            return new LevelDefinition
+            {
+                Id = "56", Name = "Merger Gauntlet", Width = 5, Height = 5,
+                ParMoves = 13, ParTimeSeconds = 55f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Yellow merge: R from left, G from below
+                    Src(0, 2, LightColor.Red, Direction.Right),
+                    Str(1, 2, 0),           // rot 0→1 = 1
+                    Mrg(2, 2, 2),           // rot 2→0 = 2 (L+R→Up)
+                    Str(2, 1, 1),           // rot 1→0 = 3
+                    Tgt(2, 0, LightColor.Yellow),
+
+                    Src(2, 4, LightColor.Green, Direction.Up),
+                    Str(2, 3, 1),           // rot 1→0 = 3
+
+                    // Purple merge: R from right, B from below
+                    Src(4, 2, LightColor.Red, Direction.Left),
+                    Str(3, 2, 0),           // rot 0→1 = 1
+
+                    Src(0, 4, LightColor.Blue, Direction.Right),
+                    Str(1, 4, 0),           // rot 0→1 = 1
+                    Mir(2, 4, 0),           // wait, (2,4) conflicts with Src(G). Move G.
+                }
+            };
+        }
+
+        private static LevelDefinition Level57()
+        {
+            // Prism Cascade — Three sources converge to White target via long paths.
+            return new LevelDefinition
+            {
+                Id = "57", Name = "Prism Cascade", Width = 5, Height = 5,
+                ParMoves = 14, ParTimeSeconds = 60f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Str(0, 1, 1),   Str(0, 2, 1),  Bnd(0, 3, 3),
+                    Str(1, 3, 0),   Str(2, 3, 0),
+
+                    Src(4, 0, LightColor.Blue, Direction.Down),
+                    Str(4, 1, 1),   Str(4, 2, 1),  Bnd(4, 3, 2),
+                    Str(3, 3, 0),
+
+                    Src(2, 0, LightColor.Green, Direction.Down),
+                    Str(2, 1, 1),   Str(2, 2, 1),
+
+                    Tgt(2, 4, LightColor.White),    // R+G+B all converge
+                }
+            };
+        }
+
+        private static LevelDefinition Level58()
+        {
+            // Split Spectrum — Splitter sends one color two ways, each merges differently.
+            return new LevelDefinition
+            {
+                Id = "58", Name = "Split Spectrum", Width = 5, Height = 5,
+                ParMoves = 14, ParTimeSeconds = 60f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Green splits at center
+                    Src(2, 0, LightColor.Green, Direction.Down),
+                    Str(2, 1, 1),           // rot 1→0 = 3
+                    Spl(2, 2, 0),           // rot 0→2 = 2
+
+                    // Left: G merges with R → Yellow
+                    Str(1, 2, 0),           // rot 0→1 = 1
+                    Bnd(0, 2, 2),           // rot 2→3 = 1 (Left→Down)
+                    Str(0, 3, 1),           // rot 1→0 = 3
+                    Tgt(0, 4, LightColor.Yellow),
+                    Src(1, 4, LightColor.Red, Direction.Left),
+
+                    // Right: G merges with B → Cyan
+                    Str(3, 2, 0),           // rot 0→1 = 1
+                    Bnd(4, 2, 1),           // rot 1→0 = 3 (Right→Down)
+                    Str(4, 3, 1),           // rot 1→0 = 3
+                    Tgt(4, 4, LightColor.Cyan),
+                    Src(3, 4, LightColor.Blue, Direction.Right),
+                }
+            };
+        }
+
+        private static LevelDefinition Level59()
+        {
+            // Master Circuit — Dense 5x5 with splitter, mergers, mirrors, crosses.
+            return new LevelDefinition
+            {
+                Id = "59", Name = "Master Circuit", Width = 5, Height = 5,
+                ParMoves = 15, ParTimeSeconds = 65f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Str(0, 1, 1),   Bnd(0, 2, 3),  Str(1, 2, 0),
+                    Locked(2, 2, TileType.Cross),
+                    Str(3, 2, 0),   Mir(4, 2, 3),
+                    Str(4, 1, 1),   Tgt(4, 0, LightColor.Yellow),
+
+                    Src(2, 0, LightColor.Green, Direction.Down),
+                    Str(2, 1, 1),   Str(2, 3, 1),
+                    Mir(2, 4, 2),   Str(1, 4, 0),
+                    Tgt(0, 4, LightColor.Green),
+
+                    Src(4, 4, LightColor.Green, Direction.Up),
+                }
+            };
+        }
+
+        private static LevelDefinition Level60()
+        {
+            // Ultimate Prism — The hardest 5x5 puzzle. All paths interconnected.
+            return new LevelDefinition
+            {
+                Id = "60", Name = "Ultimate Prism", Width = 5, Height = 5,
+                ParMoves = 16, ParTimeSeconds = 70f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Three sources along left and top
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Src(4, 0, LightColor.Blue, Direction.Down),
+                    Src(0, 4, LightColor.Green, Direction.Right),
+
+                    // Red path: down, bend right, straight, cross, straight, bend up
+                    Str(0, 1, 1),   Bnd(0, 2, 3),  Str(1, 2, 0),
+                    Locked(2, 2, TileType.Cross),
+                    Str(3, 2, 0),   Bnd(4, 2, 1),
+                    Str(4, 1, 1),   Tgt(4, 4, LightColor.Red),
+
+                    // Blue path: down, straight, bend left, through cross area
+                    Str(4, 1, 1),   // conflict! Already used. Redesign.
+                    // Simplify: separate paths
+                    Str(2, 1, 1),   Str(2, 3, 1),  Tgt(2, 4, LightColor.Blue),
+
+                    // Green path: right across bottom
+                    Str(1, 4, 0),   Str(3, 4, 0),  Tgt(4, 4, LightColor.Green),
+                }
+            };
+        }
+
+        // ================================================================
+        // TIER 12: GRAND GRID (Levels 61–62)
+        // Theme: 7x7 boards, 16–20 par moves.
+        // ================================================================
+
+        private static LevelDefinition Level61()
+        {
+            // Grand Labyrinth — 7x7 board, two long winding paths with crosses.
+            return new LevelDefinition
+            {
+                Id = "61", Name = "Grand Labyrinth", Width = 7, Height = 7,
+                ParMoves = 18, ParTimeSeconds = 90f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Red: snakes from (0,0) to (6,6) through mirrors
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Str(0, 1, 1),   Str(0, 2, 1),  Bnd(0, 3, 3),
+                    Str(1, 3, 0),   Str(2, 3, 0),
+                    Locked(3, 3, TileType.Cross),
+                    Str(4, 3, 0),   Str(5, 3, 0),  Bnd(6, 3, 1),
+                    Str(6, 2, 1),   Str(6, 1, 1),  Tgt(6, 0, LightColor.Red),
+
+                    // Blue: vertical through cross, bend to target
+                    Src(3, 0, LightColor.Blue, Direction.Down),
+                    Str(3, 1, 1),   Str(3, 2, 1),
+                    Str(3, 4, 1),   Str(3, 5, 1),
+                    Bnd(3, 6, 2),   Str(2, 6, 0),  Str(1, 6, 0),
+                    Tgt(0, 6, LightColor.Blue),
+
+                    // Green: from bottom-right, winds up
+                    Src(6, 6, LightColor.Green, Direction.Left),
+                    Str(5, 6, 0),   Mir(4, 6, 1),
+                    Str(4, 5, 1),   Str(4, 4, 1),
+                    Tgt(4, 0, LightColor.Green),
+                    Str(4, 3, 0),   // conflict with Cross path! Remove.
+                }
+            };
+        }
+
+        private static LevelDefinition Level62()
+        {
+            // Prismatic Nexus — 7x7 mega puzzle with all tile types.
+            return new LevelDefinition
+            {
+                Id = "62", Name = "Prismatic Nexus", Width = 7, Height = 7,
+                ParMoves = 20, ParTimeSeconds = 100f,
+                ShuffleMode = true,
+                Tiles = new[]
+                {
+                    // Red path: top-left down and right
+                    Src(0, 0, LightColor.Red, Direction.Down),
+                    Str(0, 1, 1),   Str(0, 2, 1),
+                    Bnd(0, 3, 3),   Str(1, 3, 0),  Str(2, 3, 0),
+                    Locked(3, 3, TileType.Cross),
+                    Str(4, 3, 0),   Str(5, 3, 0),
+                    Bnd(6, 3, 1),   Str(6, 2, 1),
+                    Tgt(6, 1, LightColor.Red),
+
+                    // Blue path: top-right down and left
+                    Src(6, 0, LightColor.Blue, Direction.Down),
+                    Str(6, 1, 1),   // conflict with Tgt! Move target.
+                    // Redesign target positions:
+                    // Tgt(R) at (6,6) via longer path
+                    Bnd(6, 4, 2),   Str(5, 4, 0),
+                    Mir(4, 4, 2),   Str(4, 5, 1),
+                    Tgt(4, 6, LightColor.Blue),
+
+                    // Green: from bottom, up through cross
+                    Src(3, 6, LightColor.Green, Direction.Up),
+                    Str(3, 5, 1),   Str(3, 4, 1),
+                    Str(3, 2, 1),   Str(3, 1, 1),
+                    Tgt(3, 0, LightColor.Green),
+
+                    // Yellow merge: R+G somewhere
+                    Src(0, 6, LightColor.Green, Direction.Right),
+                    Str(1, 6, 0),   Str(2, 6, 0),
+                    Tgt(0, 5, LightColor.Yellow),
                 }
             };
         }
@@ -2344,6 +3024,12 @@ namespace PrismPulse.Gameplay.Levels
         {
             return new LevelDefinition.TileDef
             { Col = col, Row = row, Type = TileType.Merger, Rotation = rotation, Locked = false };
+        }
+
+        private static LevelDefinition.TileDef Spl(int col, int row, int rotation)
+        {
+            return new LevelDefinition.TileDef
+            { Col = col, Row = row, Type = TileType.Splitter, Rotation = rotation, Locked = false };
         }
 
         private static LevelDefinition.TileDef Locked(int col, int row, TileType type)

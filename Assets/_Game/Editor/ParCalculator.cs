@@ -65,9 +65,9 @@ namespace PrismPulse.Editor
                     // We need to find minimum swaps to restore the original arrangement.
 
                     var unlockedPositions = new List<GridPosition>();
-                    for (int row = 0; row < 5; row++)
+                    for (int row = 0; row < originalBoard.Height; row++)
                     {
-                        for (int col = 0; col < 5; col++)
+                        for (int col = 0; col < originalBoard.Width; col++)
                         {
                             var pos = new GridPosition(col, row);
                             var tile = originalBoard.GetTile(pos);
