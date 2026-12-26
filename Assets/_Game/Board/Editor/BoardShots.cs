@@ -49,6 +49,8 @@ namespace PrismPulse.Board.Editor
                 Shot("growing", Phone, Bars, 7, Optics(), s => Run(0.72f));
                 Shot("burst", Phone, Bars, 7, Optics(), s => Run(1.12f));
                 Shot("solved-wave", Phone, Bars, 9, Optics(), s => { Run(2); _view.PlaySolved(null); Run(0.5f); });
+                foreach (float t in new[] { 0.3f, 0.45f, 0.6f, 0.85f, 1.2f, 2.2f })
+                    Shot($"break-{t * 100:000}", Phone, Bars, 1, Solved(LevelCodec.ReadAll(Resources.Load<TextAsset>("Levels/chapter01").text)[21]), s => { Run(2); _view.PlaySolved(null); Run(t); });
                 for (int c = 1; c <= 10; c++)
                 {
                     var levels = LevelCodec.ReadAll(Resources.Load<TextAsset>($"Levels/chapter{c:00}").text);

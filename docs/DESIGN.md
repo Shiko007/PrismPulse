@@ -110,7 +110,7 @@ public sealed class BoardView : MonoBehaviour {
   public void Apply(Move move, bool undone);                  // after the session changed: animate the piece and the light
   public void Rebuild();                                      // after a restart
   public void ShowHint(Move move); public void ClearHint();
-  public void PlaySolved(Action finished);                    // wave of light, about 1.2 s
+  public void PlaySolved(Action finished);                    // wave of light, then the glass of every crystal breaks; about 1.2 to 1.5 s
   public void SetViewport(Rect normalized);                   // free screen area between the HUD bars; camera fits the board there
   public void Hide(); }
 public sealed class MonumentView : MonoBehaviour { public void Show(int chapter, int litShards, int newlyLit, Rect normalizedViewport); public void Hide(); }
@@ -120,6 +120,6 @@ public sealed class GameUI : MonoBehaviour { /* events: LevelChosen(LevelRef), P
   methods: Initialize(PlayerProgress), ShowHome(), ShowLevels(int chapter), ShowPlay(PlayInfo), UpdatePlay(PlayInfo), ShowLesson(string), OfferHint(), OfferLeave(), ShowSolved(SolvedInfo), HideAll(); Rect BoardViewport, MonumentViewport */ }
 
 // Audio (audio)
-public enum Sfx { Turn, Carry, Drop, Blocked, Undo, BeamOn, Merge, Split, TargetLit, TargetLost, Solved, ShardLit, StoryCard, Hint, UiTap, UiBack, ChapterDone }
+public enum Sfx { Turn, Carry, Drop, Blocked, Undo, BeamOn, Merge, Split, TargetLit, TargetLost, Solved, ShardLit, StoryCard, Hint, UiTap, UiBack, ChapterDone, Shatter }
 public sealed class AudioDirector : MonoBehaviour { public float MusicVolume, SoundVolume; public void Play(Sfx sfx); public void PlayTargetLit(int lit, int total); public void PlayMusic(int chapter); /* 0 = home */ public void SetCalm(bool solved); }
 ```

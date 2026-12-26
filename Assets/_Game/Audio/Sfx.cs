@@ -7,6 +7,7 @@ namespace PrismPulse.Audio
         BeamOn, Merge, Split,
         TargetLit, TargetLost, Solved,
         ShardLit, StoryCard, Hint,
-        UiTap, UiBack, ChapterDone
+        UiTap, UiBack, ChapterDone,
+        Shatter
     }
 }

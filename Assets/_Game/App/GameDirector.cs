@@ -79,6 +79,7 @@ namespace PrismPulse.App
             _board.IsPointerOverUI = _ui.PointerOverUI;
             _board.MoveRequested += OnMove;
             _board.TargetsChanged += OnTargets;
+            _board.CrystalBroke += (n, total) => { _audio.Play(Sfx.Shatter); _haptics.Medium(); };
             _board.PieceGrabbed += () => _haptics.Light();
             _board.IllegalTap += () => { _audio.Play(Sfx.Blocked); _haptics.Light(); };
             ApplySettings();

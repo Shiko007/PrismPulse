@@ -155,6 +155,16 @@ MonoBehaviour:
     JitterCents: 0
     MinInterval: 1
     MaxVoices: 1
+  - Id: 17
+    Variants:
+    - {fileID: 8300000, guid: 6c74fe3a4b1be4dc9a35696e41de1dd9, type: 3}
+    - {fileID: 8300000, guid: d42e1f00af059462e8dfee87f347a928, type: 3}
+    - {fileID: 8300000, guid: d2da290f409bd4c0e8936868729abd30, type: 3}
+    - {fileID: 8300000, guid: 463b0c34cb6904567829a62b3cc528cb, type: 3}
+    Volume: 0.75
+    JitterCents: 0
+    MinInterval: 0.05
+    MaxVoices: 4
   music:
   - {fileID: 8300000, guid: f0496ed6834d44a2d8637e2fd50095ce, type: 3}
   - {fileID: 8300000, guid: 99db3756076b24848a66246534cdd675, type: 3}

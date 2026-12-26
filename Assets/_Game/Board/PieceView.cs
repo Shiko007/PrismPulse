@@ -13,7 +13,7 @@ namespace PrismPulse.Board
         private const float TurnTime = 0.16f, CarryTime = 0.18f, ShakeTime = 0.32f, PopTime = 0.38f, HopTime = 0.4f;
         private const float HeldHeight = 0.55f, HeldScale = 1.12f;
         private static readonly int TintId = Shader.PropertyToID("_Tint"), InnerId = Shader.PropertyToID("_Inner"),
-            PulseId = Shader.PropertyToID("_Pulse"), ColorId = Shader.PropertyToID("_Color");
+            PulseId = Shader.PropertyToID("_Pulse"), GoneId = Shader.PropertyToID("_Gone"), ColorId = Shader.PropertyToID("_Color");
         private static readonly Vector4 Clear = new Vector4(0.55f, 0.72f, 1f, 0.16f);
 
         public readonly PieceKind Kind;
@@ -90,6 +90,8 @@ namespace PrismPulse.Board
             Shown = LightColor.None;
             Mood = Kind == PieceKind.Target ? Mood.Wanting : Mood.Calm;
             _glass.SetVector(TintId, GlassTint());
+            _glass.SetFloat(GoneId, 0);
+            Broken = false;
             SetLight(LightColor.None, Mood, true);
             _root.SetActive(true);
             Tick(0);
@@ -196,6 +198,33 @@ namespace PrismPulse.Board
         }
 
         public bool Glowing => _lightMoving;
+
+        /// <summary>True while only the core of a crystal is left.</summary>
+        public bool Broken { get; private set; }
+        public Vector4 Tint => GlassTint();
+        public Vector4 Inner => _inner;
+
+        /// <summary>The light swells just before the glass gives way.</summary>
+        public void Swell()
+        {
+            _innerTo *= 2.2f;
+            _emitTo *= 1.5f;
+            _lightMoving = true;
+        }
+
+        public void BreakGlass()
+        {
+            Broken = true;
+            _glass.SetFloat(GoneId, 1);
+        }
+
+        public void Mend()
+        {
+            if (Kind != PieceKind.Target) return;
+            Broken = false;
+            _glass.SetFloat(GoneId, 0);
+            SetLight(Shown, Mood, false);
+        }
 
         public void SetLight(LightColor light, Mood mood, bool instant)
         {

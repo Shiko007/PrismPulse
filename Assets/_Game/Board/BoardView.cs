@@ -19,13 +19,15 @@ namespace PrismPulse.Board
 
         private const float TileWave = 0.035f, LightAfterTurn = 0.09f, LightAfterCarry = 0.12f, EntranceLight = 0.45f;
         private const float GuideGain = 0.06f, PreviewGain = 0.15f;
-        private const float WaveTime = 1.2f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
+        private const float WaveTime = 1.2f, BreakStart = 0.32f, BreakGap = 0.13f, BreakSpan = 0.65f, BreakRest = 0.5f, SwellTime = 0.24f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
 
         /// <summary>The player asks for a move. Validate it, change the session, then call Apply. If Apply is not called, a dragged piece returns.</summary>
         public event Action<Move> MoveRequested;
         /// <summary>Lit and total targets, raised as light visibly reaches or leaves a target, one target at a time.</summary>
         public event Action<int, int> TargetsChanged;
         public event Action PieceGrabbed;
+        /// <summary>The glass of a crystal breaks after the puzzle is solved: which one, starting at 1, and how many.</summary>
+        public event Action<int, int> CrystalBroke;
         /// <summary>The player tapped something that cannot turn.</summary>
         public event Action IllegalTap;
         /// <summary>Set by the App: is a screen point (pixels, origin bottom left) covered by UI?</summary>
@@ -70,6 +72,10 @@ namespace PrismPulse.Board
         private Action _finished;
         private float _waveAt = -1;
         private bool _solving;
+        private readonly List<Shatter> _shatters = new List<Shatter>();
+        private readonly List<int> _toBreak = new List<int>(8);
+        private int _swelled, _broken;
+        private bool _shattering;
 
         public bool InputEnabled
         {
@@ -136,6 +142,7 @@ namespace PrismPulse.Board
             foreach (var piece in _active) piece.Destroy();
             foreach (var stack in _pool.Values)
                 foreach (var piece in stack) piece.Destroy();
+            foreach (var shatter in _shatters) shatter.Destroy();
             _ghost?.Destroy();
             DestroyImmediate(_slate);
             DestroyImmediate(_rim);
@@ -171,6 +178,7 @@ namespace PrismPulse.Board
             _waveAt = -1;
             Shader.SetGlobalVector(WaveId, Vector4.zero);
             ClearHint();
+            StopBreaking();
 
             for (int i = 0; i < _active.Count; i++) Return(_active[i]);
             _active.Clear();
@@ -241,6 +249,8 @@ namespace PrismPulse.Board
             _solving = false;
             _waveAt = -1;
             Shader.SetGlobalVector(WaveId, Vector4.zero);
+            StopBreaking();
+            for (int i = 0; i < _active.Count; i++) _active[i].Mend();
 
             // Keep every piece that is already in its place, then let the carried ones fly home.
             var board = _session.Board;
@@ -304,8 +314,57 @@ namespace PrismPulse.Board
             var board = _session.Board;
             if (_reducedMotion) return;
             for (int i = 0; i < board.Count; i++)
-                _at[i]?.Hop(_waveAt - _stage.Clock + BoardSpace.Centre(board, i).magnitude * 0.11f);
+            {
+                if (_at[i] == null) continue;
+                if (_at[i].Kind == PieceKind.Target) _toBreak.Add(i); // these get their own ending
+                else _at[i].Hop(_waveAt - _stage.Clock + BoardSpace.Centre(board, i).magnitude * 0.11f);
+            }
+            _toBreak.Sort((a, b) =>
+            {
+                int near = BoardSpace.Centre(board, a).sqrMagnitude.CompareTo(BoardSpace.Centre(board, b).sqrMagnitude);
+                return near != 0 ? near : a.CompareTo(b);
+            });
+            _shattering = _toBreak.Count > 0;
             _piecesMoving = true;
+        }
+
+        private void StopBreaking()
+        {
+            _shattering = false;
+            _swelled = _broken = 0;
+            _toBreak.Clear();
+            for (int i = 0; i < _shatters.Count; i++) _shatters[i].Stop();
+        }
+
+        private float BreakTime => Mathf.Min(BreakGap, BreakSpan / Mathf.Max(1, _toBreak.Count)); // many crystals break faster
+
+        private void TickBreaking(float now, float dt)
+        {
+            bool flying = false;
+            float gap = BreakTime;
+            for (int i = 0; i < _shatters.Count; i++) flying |= _shatters[i].Tick(dt);
+            while (_swelled < _toBreak.Count && now >= _waveAt + BreakStart + gap * _swelled - SwellTime)
+            {
+                _at[_toBreak[_swelled++]].Swell();
+                _piecesMoving = true;
+            }
+            while (_broken < _toBreak.Count && now >= _waveAt + BreakStart + gap * _broken)
+            {
+                int cell = _toBreak[_broken];
+                var piece = _at[cell];
+                if (_broken == _shatters.Count) _shatters.Add(new Shatter(_library, _content));
+                _shatters[_broken].Break(piece.Ground, piece.Tint, piece.Inner, cell * 31 + 7);
+                piece.BreakGlass();
+                _burstAt[cell] = now;
+                _broken++;
+                _fxDirty = _piecesMoving = true;
+                CrystalBroke?.Invoke(_broken, _toBreak.Count);
+                if (_session == null || !_shattering) return; // a listener hid the board
+                flying = true;
+            }
+            // The burst of light is drawn as long as something flies.
+            _fxDirty = true;
+            _shattering = flying || _broken < _toBreak.Count;
         }
 
         public void SetViewport(Rect normalized)
@@ -322,6 +381,7 @@ namespace PrismPulse.Board
             _session = null;
             _finished = null;
             _solving = false;
+            StopBreaking();
             for (int i = 0; i < _active.Count; i++) Return(_active[i]);
             _active.Clear();
             Array.Clear(_at, 0, _at.Length);
@@ -352,7 +412,9 @@ namespace PrismPulse.Board
                 for (int i = 0; i < _active.Count; i++) _piecesMoving |= _active[i].Tick(dt) | _active[i].Glowing;
                 fxFollows = true;
             }
+            if (_shattering) TickBreaking(now, dt);
             if (_solving) TickWave(now);
+            if (_session == null) return;
 
             if (_fxDirty || fxFollows) FillFx(now);
             if (_fxDirty || fxFollows || now < _poolUntil || _pool2D.Lost)
@@ -706,7 +768,8 @@ namespace PrismPulse.Board
             var board = _session.Board;
             float reach = new Vector2(board.Width, board.Height).magnitude * 0.5f + 1.5f;
             Shader.SetGlobalVector(WaveId, _reducedMotion ? Vector4.zero : new Vector4(0, 0, t * reach, (1 - t) * 0.9f));
-            if (t < 1) return;
+            // The last crystal must be seen before anything covers the board.
+            if (t < 1 || (_toBreak.Count > 0 && age < BreakStart + BreakTime * (_toBreak.Count - 1) + BreakRest)) return;
             _solving = false;
             Shader.SetGlobalVector(WaveId, Vector4.zero);
             var finished = _finished;

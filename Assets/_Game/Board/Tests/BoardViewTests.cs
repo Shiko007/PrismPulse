@@ -176,6 +176,86 @@ namespace PrismPulse.Board.Tests
             yield return null;
         }
 
+        // Lamps in the left column, each with its own crystal at the end of the row.
+        private static LevelData Rows(int count)
+        {
+            var b = new BoardState(4, count + 1);
+            for (int row = 0; row < count; row++)
+            {
+                b.Cells[b.Index(0, row)] = new Cell { Kind = PieceKind.Source, Color = LightColor.Red, Rotation = 1 };
+                b.Cells[b.Index(3, row)] = new Cell { Kind = PieceKind.Target, Color = LightColor.Red };
+            }
+            return new LevelData { Id = "rows", Start = b, Solution = new Move[0] };
+        }
+
+        private int Splinters()
+        {
+            int n = 0;
+            foreach (var t in _view.GetComponentsInChildren<Transform>(false)) if (t.name == "Shatter") n++;
+            return n;
+        }
+
+        [UnityTest]
+        public IEnumerator EveryCrystalBreaksOnceBeforeTheEnd()
+        {
+            foreach (int count in new[] { 1, 3, 8 })
+            {
+                Show(Rows(count));
+                Assert.IsTrue(_session.Solved);
+                var order = new List<int>();
+                System.Action<int, int> heard = (n, total) => { Assert.AreEqual(count, total); order.Add(n); };
+                _view.CrystalBroke += heard;
+                int brokenAtEnd = -1;
+                _view.PlaySolved(() => brokenAtEnd = order.Count);
+                Step(0.2f);
+                Assert.AreEqual(0, order.Count, "the light swells first");
+                Step(1.6f);
+                Assert.AreEqual(count, brokenAtEnd, "the end must wait for the last crystal");
+                for (int i = 0; i < count; i++) Assert.AreEqual(i + 1, order[i]);
+                Step(2);
+                Assert.AreEqual(count, order.Count);
+                Assert.AreEqual(0, Splinters(), "all splinters are gone");
+                _view.CrystalBroke -= heard;
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator LeavingOrRestartingWhileGlassFliesCleansUp()
+        {
+            Show(Rows(4));
+            _view.PlaySolved(null);
+            Step(0.6f);
+            Assert.Greater(Splinters(), 0);
+            _view.Rebuild();
+            Assert.AreEqual(0, Splinters());
+            _view.PlaySolved(null);
+            Step(0.6f);
+            _view.Show(_session, 2);
+            Assert.AreEqual(0, Splinters());
+            int broke = 0;
+            _view.CrystalBroke += (n, total) => { broke++; _view.Hide(); }; // a listener may leave at once
+            _view.PlaySolved(null);
+            Step(3);
+            Assert.AreEqual(1, broke);
+            Assert.AreEqual(0, Splinters());
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ReducedMotionKeepsTheGlass()
+        {
+            _view.ReducedMotion = true;
+            Show(Rows(2));
+            int broke = 0, finished = 0;
+            _view.CrystalBroke += (n, total) => broke++;
+            _view.PlaySolved(() => finished++);
+            Step(2);
+            Assert.AreEqual(0, broke);
+            Assert.AreEqual(1, finished);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator RestartBringsCarriedPiecesBack()
         {

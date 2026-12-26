@@ -6,6 +6,7 @@ Shader "PrismPulse/Glass"
         _Tint ("Tint (linear, a = body)", Vector) = (0.6, 0.75, 1, 0.25)
         _Inner ("Light inside (linear)", Vector) = (0, 0, 0, 0)
         _Pulse ("Unsettled pulse", Float) = 0
+        _Gone ("Broken away", Float) = 0
     }
     SubShader
     {
@@ -17,14 +18,22 @@ Shader "PrismPulse/Glass"
             ZWrite On
             Cull Back
             HLSLPROGRAM
-            #pragma vertex MeshVert
+            #pragma vertex Vert
             #pragma fragment Frag
             #include "BoardCommon.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Tint;
                 float4 _Inner;
                 float _Pulse;
+                float _Gone;
             CBUFFER_END
+
+            MeshOut Vert(MeshIn i)
+            {
+                MeshOut o = MeshVert(i);
+                if (_Gone > 0.5) o.positionCS = float4(0, 0, 0, 1); // no area, nothing is drawn
+                return o;
+            }
 
             half4 Frag(MeshOut i) : SV_Target
             {

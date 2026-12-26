@@ -194,5 +194,17 @@ def main():
     s.shimmer(HIGH, 1.6, 2.1, .04, 30).room(.45, 2.2).save('ChapterDone_1', -18.5)
 
 
+    # Shatter: the glass of a solved crystal bursts. A crisp crack, then splinters that ring on the scale as they land.
+    for i, root in enumerate(('D6', 'E6', 'F#6', 'B5')):
+        s = Sound(1.5, 180 + i).tick(0, .36, 1200, 5000, .018).tick(.004, .16, 2200, 6500, .060).thud(240 + 20 * i, 0, .30, .06)
+        s.glass(root, .001, .50, .5, 1.1, .001)
+        for k in range(16):
+            note = N(HIGH[int(s.rng.integers(0, 6))]) * (2 if s.rng.random() < .2 else 1)
+            at = .012 + .62 * s.rng.random() ** 1.6
+            s.glass(note, at, .20 * (1 - at) * s.rng.uniform(.5, 1), s.rng.uniform(.10, .32), 1.5, .001)
+            s.tick(at, .03 * (1 - at), 2500, 6500, .006)
+        s.room(.25, .9).save(f'Shatter_{i + 1}', -21.5)
+
+
 if __name__ == '__main__':
     main()
