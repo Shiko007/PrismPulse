@@ -121,6 +121,26 @@ namespace PrismPulse.Tests
         }
 
         [Test]
+        public void DifficultyRisesInWaves()
+        {
+            float previous = 0;
+            foreach (var chapter in Chapters)
+            {
+                var real = chapter.Where(l => !IsLesson(l)).ToList();
+                float first = real.Take(8).Average(l => l.Difficulty), middle = real.Skip(12).Take(8).Average(l => l.Difficulty);
+                float last = real.Skip(real.Count - 8).Average(l => l.Difficulty);
+                string id = "chapter " + chapter[0].Chapter;
+                Assert.Greater(middle, first + 3, id);
+                Assert.Greater(last, middle + 3, id);
+                Assert.Greater(real.Average(l => l.Difficulty), previous, id + " is easier than the one before");
+                Assert.GreaterOrEqual(real.Min(l => l.Difficulty), 15f, id);
+                previous = real.Average(l => l.Difficulty);
+                // Every sixth level is a breather after the hardest of its wave (the finale is not).
+                for (int n = 11; n < 35; n += 6) Assert.Less(chapter[n].Difficulty, chapter[n - 1].Difficulty, chapter[n].Id);
+            }
+        }
+
+        [Test]
         public void NoTwoBoardsAreTheSame()
         {
             var seen = new Dictionary<string, string>();
