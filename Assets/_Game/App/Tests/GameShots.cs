@@ -41,18 +41,21 @@ namespace PrismPulse.App.Tests
         {
             _folder = Environment.GetEnvironmentVariable("GAME_SHOTS");
             if (string.IsNullOrEmpty(_folder)) Assert.Ignore("GAME_SHOTS is not set");
+            string only = Environment.GetEnvironmentVariable("GAME_SHOTS_DEVICE");
             Directory.CreateDirectory(_folder);
-            _save = Path.Combine(_folder, "save", "progress.json");
+            _save = Path.Combine(_folder, "save-" + only, "progress.json");
             Directory.CreateDirectory(Path.GetDirectoryName(_save));
 
             foreach (var device in Devices)
             {
-                if (File.Exists(_save)) File.Delete(_save);
+                if (!string.IsNullOrEmpty(only) && device.name != only) continue;
+                // The backup must go too, or the game rightly recovers the old progress from it.
+                foreach (var file in Directory.GetFiles(Path.GetDirectoryName(_save))) File.Delete(file);
                 yield return Load(device.w, device.h, device.safe);
                 yield return Wait(1.6f);
                 Shot(device.name + "-01-first");
                 yield return Solve();
-                yield return Wait(2.5f);
+                yield return Wait(4.5f);
                 Shot(device.name + "-02-solved");
 
                 var progress = new PlayerProgress();

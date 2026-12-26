@@ -36,6 +36,8 @@ namespace PrismPulse.App
         private bool _hinting;
         private int _shardsShown = -1, _shardChapter;
         private int _litShown;
+        private Rect _view, _viewFrom, _viewTo;
+        private float _viewTime = 1;
 
         public PuzzleSession Session => _session;
         public PlayerProgress Progress => _progress;
@@ -82,6 +84,7 @@ namespace PrismPulse.App
 
         private void Update()
         {
+            GlideBoard();
             if (_session == null || _session.Solved || _ui.Screen != UiScreen.Play) return;
             var offer = _struggle.Tick(Time.unscaledDeltaTime);
             if (offer != HelpOffer.None) { _ui.Offer(offer); _audio.Play(Sfx.Hint); }
@@ -164,7 +167,9 @@ namespace PrismPulse.App
             _struggle.Begin(level.Par, _info.Lit, _info.Total, info.Mode != PlayMode.Daily);
             _monument.Hide();
             _ui.ShowPlay(_info);
-            _board.SetViewport(_ui.BoardViewport);
+            _view = _ui.BoardViewport;
+            _viewTime = 1;
+            _board.SetViewport(_view);
             _board.Show(_session, chapter);
             _board.InputEnabled = true;
             _audio.SetCalm(false);
@@ -347,9 +352,28 @@ namespace PrismPulse.App
 
         private void OnViewports()
         {
-            if (_session != null) _board.SetViewport(_ui.BoardViewport);
+            if (_session != null) MoveBoard(_ui.BoardViewport);
             if (_ui.Screen == UiScreen.Home || _ui.Screen == UiScreen.ChapterFinished)
                 _monument.Show(_shardChapter > 0 ? _shardChapter : _progress.CurrentChapter, Mathf.Max(0, _shardsShown), 0, _ui.MonumentViewport);
+        }
+
+        // Glides to make room for the solved sheet. Anything else, such as a rotated phone, is followed at once.
+        private void MoveBoard(Rect to)
+        {
+            bool glide = _ui.Screen == UiScreen.Solved && !_progress.Settings.ReducedMotion;
+            _viewFrom = _view;
+            _viewTo = to;
+            _viewTime = glide ? 0 : 1;
+            if (!glide) _board.SetViewport(_view = to);
+        }
+
+        private void GlideBoard()
+        {
+            if (_viewTime >= 1 || _session == null) return;
+            _viewTime = Mathf.Min(1, _viewTime + Time.unscaledDeltaTime / 0.4f);
+            float t = 1 - Mathf.Pow(1 - _viewTime, 3);
+            _view = new Rect(Vector2.Lerp(_viewFrom.position, _viewTo.position, t), Vector2.Lerp(_viewFrom.size, _viewTo.size, t));
+            _board.SetViewport(_view);
         }
 
         private void OnUiSound(UiSound sound)
