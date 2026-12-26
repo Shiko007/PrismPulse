@@ -5,7 +5,7 @@ namespace PrismPulse.UI
 {
     /// <summary>A small line drawing of a chapter's phenomenon.</summary>
     [UxmlElement]
-    public partial class Motif : VisualElement
+    public partial class Motif : Drawing
     {
         private static readonly Color Red = new Color32(0xFF, 0x3B, 0x4E, 255), Green = new Color32(0x2E, 0xE6, 0x6B, 255),
             Blue = new Color32(0x5B, 0x90, 0xFF, 255), Yellow = new Color32(0xFF, 0xD2, 0x3D, 255), White = new Color32(0xF4, 0xF7, 0xFF, 255);
@@ -18,11 +18,9 @@ namespace PrismPulse.UI
         public Motif()
         {
             AddToClassList("motif");
-            pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
         }
 
-        private void Draw(MeshGenerationContext context)
+        protected override void Draw(MeshGenerationContext context)
         {
             var r = contentRect;
             if (r.width < 1f || r.height < 1f) return;
@@ -84,20 +82,18 @@ namespace PrismPulse.UI
 
     /// <summary>A soft vertical fade in the USS text colour, so text stays readable above the 3D scene.</summary>
     [UxmlElement]
-    public partial class Fade : VisualElement
+    public partial class Fade : Drawing
     {
         [UxmlAttribute] public bool FromTop { get; set; }
 
         public Fade()
         {
             AddToClassList("fade");
-            pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
         }
 
         private static readonly ushort[] Quad = { 0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5 };
 
-        private void Draw(MeshGenerationContext context)
+        protected override void Draw(MeshGenerationContext context)
         {
             var r = contentRect;
             if (r.width < 1f || r.height < 1f) return;

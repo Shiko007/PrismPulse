@@ -7,7 +7,7 @@ namespace PrismPulse.UI
 
     /// <summary>A row of small marks that shows progress: shards, story cards or stars. Takes the USS text colour.</summary>
     [UxmlElement]
-    public partial class Pips : VisualElement
+    public partial class Pips : Drawing
     {
         private int _count = 12;
         private int _filled;
@@ -20,8 +20,6 @@ namespace PrismPulse.UI
         public Pips()
         {
             AddToClassList("pips");
-            pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
         }
 
         /// <param name="fresh">1-based mark to draw larger because it is new, or 0.</param>
@@ -33,7 +31,7 @@ namespace PrismPulse.UI
             MarkDirtyRepaint();
         }
 
-        private void Draw(MeshGenerationContext context)
+        protected override void Draw(MeshGenerationContext context)
         {
             var r = contentRect;
             if (_count < 1 || r.width < 1f || r.height < 1f) return;
@@ -41,7 +39,7 @@ namespace PrismPulse.UI
             float size = Mathf.Min(r.height, step * 0.92f);
             var p = context.painter2D;
             var on = resolvedStyle.color;
-            var off = new Color(1f, 1f, 1f, 0.2f * on.a);
+            var off = new Color(0.6f, 0.65f, 1f, 0.16f * on.a);
             float x0 = r.x + step * 0.5f;
             if (resolvedStyle.unityTextAlign == TextAnchor.MiddleCenter) x0 = r.center.x - step * (_count - 1) * 0.5f;
             for (int i = 0; i < _count; i++)

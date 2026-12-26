@@ -10,7 +10,7 @@ namespace PrismPulse.UI
 
     /// <summary>A vector icon drawn on a 24 x 24 grid. It takes the USS text colour.</summary>
     [UxmlElement]
-    public partial class Icon : VisualElement
+    public partial class Icon : Drawing
     {
         private IconKind _kind;
 
@@ -24,8 +24,6 @@ namespace PrismPulse.UI
         public Icon()
         {
             AddToClassList("icon");
-            pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
         }
 
         public Icon(IconKind kind, string className = null) : this()
@@ -34,7 +32,7 @@ namespace PrismPulse.UI
             if (className != null) AddToClassList(className);
         }
 
-        private void Draw(MeshGenerationContext context)
+        protected override void Draw(MeshGenerationContext context)
         {
             var r = contentRect;
             if (_kind == IconKind.None || r.width < 1f || r.height < 1f) return;

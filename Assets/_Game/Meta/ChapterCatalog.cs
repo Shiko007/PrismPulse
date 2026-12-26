@@ -53,10 +53,10 @@ namespace PrismPulse.Meta
             new ChapterInfo(2, "Two Ways", "Half goes on, half turns away.",
                 "One beam became many, and none of them was lost. You know how to share light now.", 0x9CCBFF,
                 S("The window at night", "Glass always reflects a little: about 8 percent of the light that meets a window straight on. By day the bright view hides it. At night, from a lit room, the window turns into a mirror."),
-                S("No such thing as one-way glass", "A \"one-way\" mirror works in both directions. It passes part of the light and reflects part of it, from either side. It only seems one-way because one room is bright and the other is dark."),
+                S("No such thing as one-way glass", "A “one-way” mirror works in both directions. It passes part of the light and reflects part of it, from either side. It only seems one-way because one room is bright and the other is dark."),
                 S("Listening to space", "The LIGO detectors split a laser beam and send it down two arms, each 4 kilometres long. In 2015 they caught a wave in space itself. It changed the arms by far less than the width of a proton."),
                 S("One photon, one place", "Light comes in tiny portions called photons. Send a single photon to a half-silvered mirror, with a detector on each path, and only one detector ever clicks. A photon is never caught in halves."),
-                S("The beam that found nothing", "In 1887 Michelson and Morley split a beam to measure Earth's motion through the \"ether\", which was thought to carry light. They found almost nothing. Einstein's relativity later explained why no ether is needed."),
+                S("The beam that found nothing", "In 1887 Michelson and Morley split a beam to measure Earth's motion through the “ether”, which was thought to carry light. They found almost nothing. Einstein's relativity later explained why no ether is needed."),
                 S("Words in the air", "A teleprompter is a slanted sheet of glass in front of a camera. It reflects the text to the speaker, while the camera looks straight through the same glass and sees no words.")),
 
             new ChapterInfo(3, "Mixing", "Colours that meet add up.",

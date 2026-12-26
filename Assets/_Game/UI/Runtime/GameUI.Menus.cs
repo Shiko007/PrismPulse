@@ -353,6 +353,7 @@ namespace PrismPulse.UI
             Text("cardTitle", text.Title);
             Text("cardText", text.Text);
             for (int c = 1; c <= PlayerProgress.ChapterCount; c++) _card.EnableInClassList(AccentClass(c), c == chapter);
+            Redraw(_card);
             _card.AddToClassList("on");
             _cardOpen = true;
             Sound?.Invoke(UiSound.StoryCard);
