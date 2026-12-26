@@ -30,6 +30,8 @@ Shader "PrismPulse/Fx"
     #define CABLE 9
     #define POOL 10
     #define SHADE 11
+    #define GUIDE 12
+    #define PREVIEW 13
 
     float2 Rot(float2 p, float a) { float s, c; sincos(a, s, c); return float2(p.x * c - p.y * s, p.x * s + p.y * c); }
     ENDHLSL
@@ -52,8 +54,8 @@ Shader "PrismPulse/Fx"
                 int kind = (int)(i.b.x + 0.5);
                 float age = _BoardTime - i.b.w;
                 float2 corner = Rot(i.a.xy, 0) * i.a.zw;
-                bool onFloor = kind == RING || kind == HINT_RING || kind == TURN_ARROW || kind == PATH || kind == SOCKET || kind == CABLE;
-                if (kind >= POOL || age < 0 || (kind == BURST && age > 0.75)) corner = 0;
+                bool onFloor = kind == RING || kind == HINT_RING || kind == TURN_ARROW || kind == PATH || kind == SOCKET || kind == CABLE || kind == GUIDE || kind == PREVIEW;
+                if (kind == POOL || kind == SHADE || age < 0 || (kind == BURST && age > 0.75)) corner = 0;
                 float3 ws = i.p;
                 float3 vs;
                 if (onFloor)
@@ -203,6 +205,26 @@ Shader "PrismPulse/Fx"
                     half3 lit = c * power * pulse * body;
                     return half4(half3(0.012h, 0.014h, 0.022h) * body + spec * 0.02h + lit, body * 0.9h);
                 }
+                if (kind == GUIDE)
+                {
+                    // Two bends, one on each side of a mirror that lies from bottom left to top right.
+                    float d = min(abs(length(p - float2(1, -1)) - 1), abs(length(p - float2(-1, 1)) - 1));
+                    half line_ = 1 - smoothstep(0.03, 0.03 + fwidth(r) * 1.5, d);
+                    half glow = exp(-d * d * 90) * 0.45h;
+                    half ends = saturate((1 - max(abs(p.x), abs(p.y))) * 3.5);
+                    return half4(c * power * (line_ + glow) * ends * saturate(age * 4), 0);
+                }
+                if (kind == PREVIEW)
+                {
+                    // Dots that drift the way the light would run. value = length in cells
+                    float x = (p.x * 0.5 + 0.5) * value;
+                    float half_ = value * 0.5 / i.b.w; // half width in cells
+                    float2 q = float2((frac(x * 4 - age * 0.8 * _BoardFlow) - 0.5) * 0.25, p.y * half_);
+                    half dots = 1 - smoothstep(0.035, 0.05, length(q));
+                    half glow = exp(-p.y * p.y * 5) * saturate(1 - abs(p.y)) * 0.35h;
+                    half ends = saturate(x * 5) * saturate((value - x) * 2.5);
+                    return half4(c * power * (dots + glow) * ends * saturate(age * 4), 0);
+                }
                 return 0;
             }
             ENDHLSL
@@ -222,7 +244,7 @@ Shader "PrismPulse/Fx"
                 Out o;
                 int kind = (int)(i.b.x + 0.5);
                 float age = _BoardTime - i.b.w;
-                float2 corner = kind >= POOL && age >= 0 ? i.a.xy * i.a.zw : 0;
+                float2 corner = (kind == POOL || kind == SHADE) && age >= 0 ? i.a.xy * i.a.zw : 0;
                 float2 cs = (i.p.xz + corner - _BoardLightRect.xy) * _BoardLightRect.zw * 2 - 1;
                 #if UNITY_UV_STARTS_AT_TOP
                 cs.y = -cs.y;

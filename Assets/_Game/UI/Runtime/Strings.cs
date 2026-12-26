@@ -36,6 +36,8 @@ namespace PrismPulse.UI
         public const string Sound = "Sound";
         public const string Haptics = "Vibration";
         public const string HapticsNote = "A light tap when pieces turn and crystals light up.";
+        public const string Guides = "Light preview";
+        public const string GuidesNote = "Faint marks show where light would go before you tap.";
         public const string Symbols = "Colour symbols";
         public const string SymbolsNote = "Shows a shape for each colour, for easier telling apart.";
         public const string Motion = "Less motion";

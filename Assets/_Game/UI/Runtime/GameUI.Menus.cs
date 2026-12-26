@@ -103,6 +103,8 @@ namespace PrismPulse.UI
             Text("soundText", Strings.Sound);
             Text("hapticsText", Strings.Haptics);
             Text("hapticsNote", Strings.HapticsNote);
+            Text("guidesText", Strings.Guides);
+            Text("guidesNote", Strings.GuidesNote);
             Text("symbolsText", Strings.Symbols);
             Text("symbolsNote", Strings.SymbolsNote);
             Text("motionText", Strings.Motion);
@@ -111,6 +113,7 @@ namespace PrismPulse.UI
             _app.Q<Slider>("music").RegisterValueChangedCallback(e => { _progress.Settings.Music = e.newValue; SettingsChanged?.Invoke(); });
             _app.Q<Slider>("sound").RegisterValueChangedCallback(e => { _progress.Settings.Sound = e.newValue; SettingsChanged?.Invoke(); });
             Switch("haptics", s => s.Haptics = !s.Haptics);
+            Switch("guides", s => s.LightGuides = !s.LightGuides);
             Switch("symbols", s => s.ColorSymbols = !s.ColorSymbols);
             Switch("motion", s => s.ReducedMotion = !s.ReducedMotion);
         }
@@ -436,6 +439,7 @@ namespace PrismPulse.UI
         {
             var s = _progress.Settings;
             _app.Q("haptics").EnableInClassList("yes", s.Haptics);
+            _app.Q("guides").EnableInClassList("yes", s.LightGuides);
             _app.Q("symbols").EnableInClassList("yes", s.ColorSymbols);
             _app.Q("motion").EnableInClassList("yes", s.ReducedMotion);
             _app.EnableInClassList("still", s.ReducedMotion);

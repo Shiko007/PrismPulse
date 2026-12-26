@@ -25,6 +25,7 @@ namespace PrismPulse.Tests
             p.Settings.Music = 0.25f;
             p.Settings.ColorSymbols = true;
             p.Settings.Haptics = false;
+            p.Settings.LightGuides = false;
             return p;
         }
 
@@ -46,6 +47,7 @@ namespace PrismPulse.Tests
             Assert.AreEqual(0.25f, p.Settings.Music, 1e-5f);
             Assert.IsTrue(p.Settings.ColorSymbols);
             Assert.IsFalse(p.Settings.Haptics);
+            Assert.IsFalse(p.Settings.LightGuides);
         }
 
         [Test]
@@ -102,6 +104,27 @@ namespace PrismPulse.Tests
             Assert.AreEqual(1, p.TotalSolved);
             Assert.AreEqual(1, p.CurrentChapter, "chapter 9 is closed");
             Assert.AreEqual(1f, p.Settings.Music);
+        }
+
+        [Test]
+        public void StarsOfAnOldSaveMoveWithTheirLevels()
+        {
+            Directory.CreateDirectory(_folder);
+            // Version 1: the splitter lesson was 2-1, the wedge lesson 8-1 and the last finale 10-36.
+            File.WriteAllText(_path, "{\"version\":1,\"chapter\":8,\"levels\":{\"c01-001\":[3,1,0],\"c02-001\":[2,4,0],\"c08-001\":[1,9,0],\"c10-036\":[0,0,1]}}");
+            Assert.AreEqual(LoadOutcome.Loaded, new ProgressStore(_path).Load(out var p));
+            Assert.AreEqual(3, p.TotalSolved);
+            Assert.AreEqual(3, p.Record(new LevelRef(1, 1)).Stars);
+            Assert.AreEqual(4, p.Record(new LevelRef(1, 4)).BestMoves);
+            Assert.AreEqual(9, p.Record(new LevelRef(2, 24)).BestMoves);
+            Assert.IsTrue(p.IsLeftForLater(new LevelRef(10, 36)));
+            Assert.IsFalse(p.IsChapterOpen(2), "its new pieces need their lessons first");
+            Assert.AreEqual(1, p.CurrentChapter);
+            // Saved again, nothing moves a second time.
+            Assert.IsTrue(new ProgressStore(_path).Save(p));
+            Assert.AreEqual(LoadOutcome.Loaded, new ProgressStore(_path).Load(out p));
+            Assert.AreEqual(4, p.Record(new LevelRef(1, 4)).BestMoves);
+            Assert.AreEqual(3, p.TotalSolved);
         }
     }
 }

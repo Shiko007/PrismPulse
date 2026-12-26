@@ -16,6 +16,7 @@ namespace PrismPulse.LevelForge
                 case "bench": Bench(int.Parse(args[1]), int.Parse(args[2]), int.Parse(args[3])); return 0;
                 case "pool": Campaign.Pool(args[1], int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])); return 0;
                 case "pick": Campaign.Pick(args[1], args[2]); return 0;
+                case "mix": Mix.Run(args[1], args[2], args[3]); return 0;
                 case "tune": Tune(int.Parse(args[1]), int.Parse(args[2]), args.Length > 3 ? int.Parse(args[3]) : 24); return 0;
                 case "quick": Quick(int.Parse(args[1])); return 0;
                 case "hints": Hints(args[1]); return 0;
@@ -26,6 +27,7 @@ namespace PrismPulse.LevelForge
                 default: Console.WriteLine(
 @"pool FOLDER CHAPTER PER_LEVEL ROUND THREADS   make candidates (appends to FOLDER/poolNN.txt)
 pick FOLDER OUTPUT                            choose 36 per chapter into OUTPUT/chapterNN.txt
+mix LEVELS OUTPUT TABLE                       deal the picked levels out again, ideas mixed
 verify LEVELS                                 check all levels, print the table for docs/LEVELS.md
 bank FILE TRIES THREADS [hard]                  find seeds for daily and endless, write SeedBankData.cs
 stats LEVELS                                  one csv line per level

@@ -12,6 +12,7 @@ namespace PrismPulse.Meta
         public float Sound { get => _sound; set => _sound = Clamp(value); }
         public bool Haptics { get; set; } = true;
         public bool ColorSymbols { get; set; }
+        public bool LightGuides { get; set; } = true;
         public bool ReducedMotion { get; set; }
 
         private static float Clamp(float v) => float.IsNaN(v) ? 0f : Math.Max(0f, Math.Min(1f, v));

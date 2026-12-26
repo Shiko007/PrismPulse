@@ -18,6 +18,7 @@ namespace PrismPulse.Board
         [SerializeField] internal MeshRenderer _beamRenderer, _fxRenderer;
 
         private const float TileWave = 0.035f, LightAfterTurn = 0.09f, LightAfterCarry = 0.12f, EntranceLight = 0.45f;
+        private const float GuideGain = 0.12f, PreviewGain = 0.3f;
         private const float WaveTime = 1.2f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
 
         /// <summary>The player asks for a move. Validate it, change the session, then call Apply. If Apply is not called, a dragged piece returns.</summary>
@@ -49,7 +50,7 @@ namespace PrismPulse.Board
         private PuzzleSession _session;
         private Rect _viewport = new Rect(0, 0, 1, 1);
         private int _pixelWidth, _pixelHeight, _themeVersion = -1;
-        private bool _inputEnabled = true, _colorSymbols, _reducedMotion;
+        private bool _inputEnabled = true, _colorSymbols, _reducedMotion, _lightGuides = true;
 
         private float _shownAt;
         private bool _tilesMoving, _piecesMoving, _fxDirty, _anyLightPending;
@@ -81,6 +82,9 @@ namespace PrismPulse.Board
         }
 
         public bool ColorSymbols { get => _colorSymbols; set { _colorSymbols = value; _fxDirty = true; } }
+
+        /// <summary>Faint marks that show how mirrors bend light, and where light would go after one more tap.</summary>
+        public bool LightGuides { get => _lightGuides; set { _lightGuides = value; _fxDirty = true; } }
 
         public bool ReducedMotion
         {
@@ -585,6 +589,7 @@ namespace PrismPulse.Board
                 var held = _at[_pressed];
                 _fx.Add(FxKind.Ring, held.Ground + new Vector3(0, held.Lift + 0.05f, 0), 0.60f, new Vector4(0.7f, 0.85f, 1.1f, 1), 0.5f);
             }
+            if (_lightGuides && !_session.Solved) Guides(board);
             if (_hasHint) HintMarks(board);
             _fx.End();
         }
@@ -598,6 +603,43 @@ namespace PrismPulse.Board
             // A spoiled or half-filled crystal also says what it is getting.
             if (piece.Kind == PieceKind.Target && (piece.Mood == Mood.Spoiled || piece.Mood == Mood.Partial))
                 _fx.Symbol(piece.Shown, ground + new Vector3(0.32f, 0.62f + lift, 0.30f), 0.12f * scale);
+        }
+
+        private void Guides(BoardState board)
+        {
+            float start = Mathf.Max(_shownAt + EntranceLight, _beams.SettledAt) + 0.1f;
+            for (int i = 0; i < board.Count; i++)
+            {
+                var piece = _at[i];
+                if (piece == null || piece.Scale < 0.9f || (_dragging && i == _pressed)) continue;
+                var cell = board.Cells[i];
+                if (_session.Light.Arriving[i] == LightColor.None && cell.Kind != PieceKind.Source)
+                {
+                    if (cell.Kind != PieceKind.Mirror && cell.Kind != PieceKind.Splitter && cell.Kind != PieceKind.Dichroic) continue;
+                    var tint = cell.Kind == PieceKind.Dichroic ? Palette.Light(cell.Color, GuideGain * 1.4f) : new Vector4(GuideGain, GuideGain, GuideGain * 1.15f, 1);
+                    _fx.Add(FxKind.Guide, piece.Ground + new Vector3(0, BeamLayer.Height + piece.Lift, 0), 0.5f, tint, 0, -Mathf.PI / 2 * cell.Rotation, start);
+                }
+                else if (board.CanTurn(i) && !_dragging) Previews(board, i, start);
+            }
+        }
+
+        /// <summary>Only the light that would be new, and only up to the next piece, so the rest stays for the player to work out.</summary>
+        private void Previews(BoardState board, int cell, float start)
+        {
+            for (int d = 0; d < 8; d++)
+            {
+                var light = LightTracer.AfterTurn(board, _session.Light, cell, (Dir)d) & ~_session.Light.Out[cell * 8 + d];
+                if (light == LightColor.None) continue;
+                var dir = (Dir)d;
+                int steps = 1, end = board.Step(cell, dir);
+                while (end >= 0 && board.Cells[end].IsEmpty) { end = board.Step(end, dir); steps++; }
+                var way = new Vector3(dir.DCol(), 0, -dir.DRow());
+                float unit = way.magnitude;
+                float length = steps * unit - (end >= 0 ? 0.38f : 0.25f);
+                var from = BoardSpace.Centre(board, cell) + new Vector3(0, BeamLayer.Height, 0);
+                way /= unit;
+                _fx.Strip(FxKind.Preview, from + way * 0.3f, from + way * length, 0.13f, Palette.Light(light, PreviewGain), length - 0.3f, start);
+            }
         }
 
         private void Cables(BoardState board, float now)

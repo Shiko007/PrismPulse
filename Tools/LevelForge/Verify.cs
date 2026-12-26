@@ -10,14 +10,13 @@ namespace PrismPulse.LevelForge
     /// <summary>Checks every shipped level and prints the table for docs/LEVELS.md.</summary>
     internal static class Verify
     {
-        private static readonly PieceKind[] Late = { PieceKind.Prism, PieceKind.Dichroic, PieceKind.Wedge, PieceKind.Fiber };
-
         public static int Run(string folder)
         {
             var reports = Report.ForFolder(folder);
             var solver = new LevelSolver();
             var problems = new List<string>();
             var ids = new HashSet<string>();
+            int known = 0;
             foreach (var r in reports)
             {
                 var l = r.Level;
@@ -30,7 +29,10 @@ namespace PrismPulse.LevelForge
                 var best = solver.Solve(l.Start);
                 Check(best != null && solver.Proven && best.Length == l.Par, "par is not the shortest");
                 Check(r.Rating.Complete, "too big to rate");
-                Check(NeedsIdea(l, r.Rating, lesson), "chapter idea not needed");
+                int ideas = Ideas(r.Rating), shown = Mix.Shown(l);
+                if (lesson) known |= shown | ideas;
+                Check((shown & ~known) == 0, "shows a piece before its lesson");
+                Check(ideas != 0, "needs no idea");
                 if (lesson) continue;
                 Check(!r.Rating.FollowerSolves, "the beam follower solves it");
                 Check(l.Par >= 4, "par below 4");
@@ -38,15 +40,15 @@ namespace PrismPulse.LevelForge
                 Check(Math.Abs(l.Difficulty - r.Rating.Difficulty) < 0.06f, "stored difficulty is out of date");
             }
 
-            Console.WriteLine("| Ch | Difficulty first 6 / last 6 | Par min-median-max | Follower solves | Passes median (first 12 / last 12) | Random taps solve | One solution | Need a carry | Boards |");
-            Console.WriteLine("|---|---|---|---|---|---|---|---|---|");
+            Console.WriteLine("| Ch | Ideas needed (chapters 1 to 9 of the old order) | Difficulty first 6 / last 6 | Par min-median-max | Follower solves | Passes median (first 12 / last 12) | Random taps solve | One solution | Need a carry | Boards |");
+            Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|");
             foreach (var g in reports.GroupBy(r => r.Level.Chapter))
             {
                 var real = g.Where(r => !r.Level.Tag.StartsWith("teach:", StringComparison.Ordinal)).ToArray();
                 int n = real.Length;
                 int Median(IEnumerable<int> v) { var a = v.OrderBy(x => x).ToArray(); return a[a.Length / 2]; }
                 double Mean(IEnumerable<Report> v) => v.Average(r => r.Level.Difficulty);
-                Console.WriteLine($"| {g.Key} | {Mean(real.Take(6)):0} / {Mean(real.Skip(n - 6)):0} | {real.Min(r => r.Level.Par)}-{Median(real.Select(r => r.Level.Par))}-{real.Max(r => r.Level.Par)} " +
+                Console.WriteLine($"| {g.Key} | {string.Join(" ", Enumerable.Range(1, 9).Select(i => real.Count(r => (Ideas(r.Rating) & 1 << i) != 0)))} | {Mean(real.Take(6)):0} / {Mean(real.Skip(n - 6)):0} | {real.Min(r => r.Level.Par)}-{Median(real.Select(r => r.Level.Par))}-{real.Max(r => r.Level.Par)} " +
                     $"| {real.Count(r => r.Rating.FollowerSolves)} of {n} | {Median(real.Take(12).Select(r => r.Passes))} / {Median(real.Skip(n - 12).Select(r => r.Passes))} " +
                     $"| {real.Average(r => r.TapperPercent):0}% | {real.Count(r => r.Rating.Solutions == 1) * 100 / n}% | {real.Count(r => r.Rating.NeedsCarry) * 100 / n}% " +
                     $"| {real.Select(r => r.Level.Start.Width + "x" + r.Level.Start.Height).Distinct().Count()} sizes |");
@@ -56,22 +58,16 @@ namespace PrismPulse.LevelForge
             return problems.Count == 0 ? 0 : 1;
         }
 
-        private static bool NeedsIdea(LevelData l, LevelRating r, bool lesson)
+        /// <summary>The ideas a solution cannot do without, as bits numbered like the chapters that once taught them.</summary>
+        private static int Ideas(LevelRating r)
         {
-            bool Needs(PieceKind k) => (r.NeededKinds & 1 << (int)k) != 0;
-            switch (l.Chapter)
-            {
-                case 1: return Needs(PieceKind.Mirror);
-                case 2: return Needs(PieceKind.Splitter);
-                case 3: return r.NeedsMixing;
-                case 4: return Needs(PieceKind.Filter);
-                case 5: return r.NeedsCarry;
-                case 6: return Needs(PieceKind.Prism);
-                case 7: return Needs(PieceKind.Dichroic);
-                case 8: return Needs(PieceKind.Wedge);
-                case 9: return Needs(PieceKind.Fiber);
-                default: return Late.Count(Needs) >= (lesson ? 1 : 2);
-            }
+            int ideas = 0;
+            void Add(PieceKind k, int idea) { if ((r.NeededKinds & 1 << (int)k) != 0) ideas |= 1 << idea; }
+            Add(PieceKind.Mirror, 1); Add(PieceKind.Splitter, 2); Add(PieceKind.Filter, 4); Add(PieceKind.Prism, 6);
+            Add(PieceKind.Dichroic, 7); Add(PieceKind.Wedge, 8); Add(PieceKind.Fiber, 9);
+            if (r.NeedsMixing) ideas |= 1 << 3;
+            if (r.NeedsCarry) ideas |= 1 << 5;
+            return ideas;
         }
     }
 }

@@ -7,13 +7,17 @@ Unity 6000.3.9f1, URP 3D, UI Toolkit, DOTween. Assets are made in Blender by scr
 ## What the player does
 
 - Tap a piece: it turns a quarter clockwise. Drag a piece on a socket: carry it to another socket (or swap).
+- Light preview (a setting, on by default): mirrors faintly show how they bend light, and a lit piece shows as faint dots where its light would go after the next tap, only up to the next piece.
 - Each turn or carry is one move. Undo and restart are free. There is no timer, no lives, no failure.
 - A crystal lights only when the light it receives is exactly its colour. Extra colour spoils it.
 - The optics are defined in `Core/Light/PieceKind.cs` and `OpticCatalog.cs`. They are the truth.
 
 ## Chapters: 10 x 36 levels = 360, plus a daily puzzle and endless mode
 
-| # | Name | New idea | Real physics |
+New ideas come early and are mixed from then on: by the end of chapter 2 the player knows all but the fibre, which comes in chapter 3.
+Each chapter keeps one idea in the spotlight.
+
+| # | Name | Spotlight | Real physics |
 |---|---|---|---|
 | 1 | First Light | Mirror | Reflection |
 | 2 | Two Ways | Splitter | Partial reflection |
@@ -28,7 +32,7 @@ Unity 6000.3.9f1, URP 3D, UI Toolkit, DOTween. Assets are made in Blender by scr
 
 ### Difficulty (a decision by the owner: challenging, never "very easy")
 
-- Only levels tagged `teach:*` may be trivial: 1-1 to 1-4 are the tutorial, and each later chapter opens with 2 short teaching levels.
+- Only levels tagged `teach:*` may be trivial: 1-1 to 1-6 are the tutorial, and each later idea opens with 2 short teaching levels.
 - Right after the tutorial levels are *easy but real*: they need thought. No one-tap levels, no level that
   is solved by simply following the beam from the lamp and tapping each piece until it points at the next.
 - It rises within and across chapters as a sawtooth: tension, then a slightly easier breather about every 6th level, never below the "easy" floor.
@@ -39,7 +43,7 @@ Unity 6000.3.9f1, URP 3D, UI Toolkit, DOTween. Assets are made in Blender by scr
 
 1. First success within 30 seconds; teach by doing, one line of text at the right moment.
 2. Always one visible next goal: every 3 levels light a shard of the chapter's sculpture (12 shards), every 6 levels reveal a true "light story" card (6 per chapter, 60 in all). Show progress to the next one.
-3. Curiosity at the centre: each chapter has its own idea, look, music and sculpture.
+3. Curiosity at the centre: new ideas early and often, never many levels of one kind in a row; each chapter has its own spotlight, look, music and sculpture.
 4. Hard is fine, stuck is not. Notice struggle and offer help openly: a free hint, and after more struggle "Leave it for later" opens the next level. No cost, no shame. Never help secretly.
 5. Up to 3 levels are open at once in a chapter; the next chapter opens at 24 of 36 solved.
 6. Calm end: after each solve show what was gained and one true next thing. Stopping is always fine.

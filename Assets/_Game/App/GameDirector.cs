@@ -407,6 +407,7 @@ namespace PrismPulse.App
             _audio.SoundVolume = s.Sound;
             _haptics.Enabled = s.Haptics;
             _board.ColorSymbols = s.ColorSymbols;
+            _board.LightGuides = s.LightGuides;
             _board.ReducedMotion = s.ReducedMotion;
             _monument.ReducedMotion = s.ReducedMotion;
         }

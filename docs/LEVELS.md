@@ -8,6 +8,9 @@
 1. Draw a solved board on a pattern of cells (free, lattice, checker, diamond, frame and so on), often symmetrical.
 2. Change it step by step (add, move, turn, swap a piece, a crystal or a socket), scramble it, rate it, and keep changes that fit the wish list better.
 3. Pick 36 per chapter that follow the curve and differ in size, pattern, lamps and crystals. Boards with more than 55% of their pieces in the same places, in any rotation or mirror image, count as copies.
+4. Mix (`Tools/LevelForge/Mix.cs`, after the first player found one idea per chapter dull): the same 360 levels are dealt out again. Lessons come early and close together
+   (mirror, splitter, mixing, filter and carry in chapter 1; prism, colour mirror and wedge in chapter 2; fibre in chapter 3), no piece appears before its lesson, neighbours differ
+   in idea and size, and each chapter puts one idea in the spotlight. `Assets/_Game/Meta/LevelMoves.cs` tells old saves where each level went.
 
 ## How difficulty is measured
 
@@ -24,25 +27,26 @@ Over the campaign the correlation between difficulty and the log of the passes t
 Hard rules, checked by `CampaignTests` and `LevelForge verify` for all 360:
 
 - The stored solution works in exactly Par moves and the solver proves nothing shorter exists.
-- Every solution needs the chapter's idea (chapter 3: beams of different colours must meet at a crystal; 5: a piece must be carried; 10: at least two of prism, dichroic, wedge, fibre).
+- Every solution needs at least one idea, no piece appears before its lesson, and any six levels in a row need several different ideas (2 in chapter 1, 3 in chapters 2 and 3, then 4).
 - Outside lessons: at least 4 moves, and a bot that follows the beam and takes the first sensible option at each piece fails, also when it prefers options that hit a crystal.
 - Difficulty rises within and across chapters, every sixth level is a breather.
 
 ## Results
 
-| Ch | Difficulty first 6 / last 6 | Par min-median-max | Follower solves | Passes median (first 12 / last 12) | Random taps solve | One solution | Need a carry | Boards |
-|---|---|---|---|---|---|---|---|---|
-| 1 | 19 / 40 | 4-6-10 | 0 of 32 | 28 / 57 | 18% | 50% | 0% | 6 sizes |
-| 2 | 25 / 46 | 4-7-10 | 0 of 34 | 44 / 344 | 22% | 67% | 0% | 9 sizes |
-| 3 | 29 / 50 | 4-8-10 | 0 of 34 | 70 / 245 | 11% | 70% | 0% | 8 sizes |
-| 4 | 32 / 53 | 5-7-10 | 0 of 34 | 109 / 358 | 12% | 91% | 0% | 8 sizes |
-| 5 | 36 / 58 | 5-7-9 | 0 of 34 | 69 / 322 | 4% | 82% | 100% | 9 sizes |
-| 6 | 39 / 63 | 5-7-12 | 0 of 34 | 125 / 767 | 4% | 76% | 50% | 8 sizes |
-| 7 | 43 / 67 | 6-8-11 | 0 of 34 | 190 / 1991 | 4% | 64% | 44% | 8 sizes |
-| 8 | 44 / 67 | 6-8-11 | 0 of 34 | 133 / 1211 | 3% | 55% | 47% | 8 sizes |
-| 9 | 47 / 70 | 6-8-11 | 0 of 34 | 173 / 1340 | 1% | 44% | 44% | 9 sizes |
-| 10 | 51 / 73 | 6-8-14 | 0 of 34 | 396 / 2000 | 1% | 58% | 50% | 9 sizes |
+| Ch | Ideas needed (chapters 1 to 9 of the old order) | Difficulty first 6 / last 6 | Par min-median-max | Follower solves | Passes median (first 12 / last 12) | Random taps solve | One solution | Need a carry | Boards |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 23 15 6 4 3 0 0 0 0 | 21 / 34 | 4-5-10 | 0 of 24 | 29 / 63 | 25% | 66% | 12% | 8 sizes |
+| 2 | 27 25 6 1 7 4 5 3 0 | 27 / 41 | 5-6-9 | 0 of 30 | 57 / 184 | 19% | 66% | 23% | 8 sizes |
+| 3 | 32 27 13 2 7 7 5 2 4 | 29 / 46 | 4-6-9 | 0 of 32 | 60 / 66 | 12% | 71% | 21% | 8 sizes |
+| 4 | 35 31 7 14 7 6 7 3 3 | 33 / 50 | 5-7-10 | 0 of 36 | 58 / 222 | 10% | 77% | 19% | 8 sizes |
+| 5 | 36 32 10 7 14 2 5 2 3 | 36 / 55 | 6-8-10 | 0 of 36 | 57 / 364 | 8% | 75% | 38% | 8 sizes |
+| 6 | 36 32 13 12 14 15 3 2 5 | 39 / 59 | 5-8-12 | 0 of 36 | 102 / 497 | 4% | 66% | 38% | 7 sizes |
+| 7 | 35 33 13 8 13 10 16 4 5 | 43 / 64 | 5-8-11 | 0 of 36 | 162 / 707 | 5% | 47% | 36% | 8 sizes |
+| 8 | 34 35 10 8 16 14 18 14 8 | 46 / 67 | 6-8-11 | 0 of 36 | 186 / 1211 | 4% | 66% | 44% | 6 sizes |
+| 9 | 35 36 9 6 18 20 18 7 14 | 50 / 70 | 5-9-11 | 0 of 36 | 701 / 2000 | 1% | 75% | 50% | 7 sizes |
+| 10 | 36 36 12 12 15 21 25 8 14 | 54 / 73 | 5-9-14 | 0 of 36 | 816 / 2000 | 1% | 50% | 41% | 5 sizes |
 
+"Ideas needed" counts the levels whose every solution needs mirror, splitter, mixing, filter, carry, prism, colour mirror, wedge and fibre, in this order.
 "Passes" is the median for the human-like player (cap 2000). "Random taps" is the share of random tappers who finish within 20 x Par actions.
 
 Hints from messed-up positions: median 0.3 ms, 95% under 4 ms, worst 68 ms on this Mac.
@@ -50,8 +54,8 @@ Daily and endless: median 54 to 68 ms, worst 246 ms on one thread of this Mac (b
 
 ## Lesson tags
 
-`teach:` + turn, mirror, path, choice (chapter 1); splitter, branches (2); mixing, lamp (3); filter, filter-mix (4); carry, swap (5);
-prism, prism-join (6); dichroic, dichroic-chain (7); wedge, diagonal (8); fiber, fiber-ends (9); spectrum, journey (10).
+Chapter 1: `teach:` + turn, mirror, path, splitter, branches, choice (1 to 6), mixing, lamp (10, 11), filter, filter-mix (18, 19), carry, swap (24, 25).
+Chapter 2: prism, prism-join (1, 2), dichroic, dichroic-chain (12, 13), wedge, diagonal (24, 25). Chapter 3: fiber, fiber-ends (6, 7), spectrum, journey (18, 19).
 Level 36 of each chapter has the tag `finale` and is symmetrical.
 
 ## Daily and endless
@@ -62,9 +66,8 @@ would still give valid levels, but not picked ones, and dailies would change. Th
 
 ## Weak spots
 
-- No person has played these yet. The rating ranks levels well for simulated players; real players may find some optics harder than it thinks (diagonal light and prism joining are the likely ones).
-- Chapter 1 has only mirrors, so its variety comes from layout. From level 13 it uses two lamps, later with two colours, which the design table introduces only in chapter 3. With one lamp a mirror never has to be used from both sides, and 32 such levels would feel alike.
-- The rule "a wrong colour spoils a crystal" first matters from 1-19 on, without a lesson of its own. One line of text there would help.
+- Two people have played the first version; nobody has played the mixed order yet. The rating ranks levels well for simulated players; real players may find some optics harder than it thinks (diagonal light and prism joining are the likely ones).
+- The easiest prism, colour mirror, wedge and fibre levels are rated 36 to 44, so chapters 2 and 3 hold only as many of them as their curve allows.
 - Half of the levels in chapters 1 and 8 to 10 have two or three different solutions (never more). Par is always the shortest.
 - In chapters 8 to 10 the difficulty of single levels scatters more around the curve than elsewhere.
 - Some boards contain a decoy that a good player rules out at a glance.
@@ -72,5 +75,6 @@ would still give valid levels, but not picked ones, and dailies would change. Th
 
 ## Commands
 
-`dotnet run -c Release --project Tools/LevelForge help` lists them. To make the campaign again: `pool` for each chapter, `pick`, `verify`.
+`dotnet run -c Release --project Tools/LevelForge help` lists them. To make the campaign again: `pool` for each chapter, `pick`, `mix`, `verify`.
+`mix` reads the levels as `pick` wrote them (those of commit 318c94b), never its own result.
 To look at levels: `... dump FILE 5 6 7 | python3 Tools/LevelForge/draw.py out.png`.

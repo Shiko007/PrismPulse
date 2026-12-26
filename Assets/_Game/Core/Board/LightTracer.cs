@@ -84,6 +84,27 @@ namespace PrismPulse.Core.Board
             }
         }
 
+        /// <summary>
+        /// Light that would leave a piece in a direction if it were turned once more, for the light that reaches it now.
+        /// Fibres are left out, because their light leaves somewhere else.
+        /// </summary>
+        public static LightColor AfterTurn(BoardState board, LightMap map, int index, Dir dir)
+        {
+            var cell = board.Cells[index];
+            int rotation = cell.Rotation + 1;
+            if (cell.Kind == PieceKind.Source) return Dir.N.Turn(rotation) == dir ? cell.Color : LightColor.None;
+            var light = LightColor.None;
+            for (int d = 0; d < 8; d++)
+            {
+                var arriving = map.In[index * 8 + d];
+                if (arriving == LightColor.None) continue;
+                var rules = OpticCatalog.For(cell.Kind, ((Dir)d).Turn(-rotation));
+                for (int r = 0; r < rules.Length; r++)
+                    if (rules[r].Out.Turn(rotation) == dir) light |= OpticCatalog.Apply(rules[r].Gate, arriving, cell.Color);
+            }
+            return light;
+        }
+
         private void Emit(BoardState board, LightMap map, int from, Dir dir, LightColor light)
         {
             int outKey = from * 8 + (int)dir;

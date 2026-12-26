@@ -43,11 +43,11 @@ namespace PrismPulse.Tests
                     Assert.AreEqual(c + 1, Chapters[c][n].Chapter);
                     Assert.AreEqual(n + 1, Chapters[c][n].Number);
                     Assert.AreEqual($"c{c + 1:00}-{n + 1:000}", Chapters[c][n].Id);
-                    Assert.AreEqual(n < (c == 0 ? 4 : 2), IsLesson(Chapters[c][n]));
                 }
                 Assert.AreEqual("finale", Chapters[c][35].Tag);
             }
             Assert.AreEqual(360, All.Select(l => l.Id).Distinct().Count());
+            Assert.AreEqual(22, All.Count(IsLesson));
         }
 
         [Test]
@@ -90,34 +90,62 @@ namespace PrismPulse.Tests
             }
         }
 
+        private static readonly PieceKind[] Taught = { PieceKind.Mirror, PieceKind.Splitter, PieceKind.Filter, PieceKind.Prism, PieceKind.Dichroic, PieceKind.Wedge, PieceKind.FlatMirror, PieceKind.Fiber };
+        private const int Carry = 1 << 20, Mixing = 1 << 21, TurningLamp = 1 << 22;
+
+        // Everything a player must have been taught to read this board.
+        private static int Shown(LevelData l)
+        {
+            int shown = l.Start.Sockets.Any(x => x) ? Carry : 0;
+            foreach (var c in l.Start.Cells)
+            {
+                if (Taught.Contains(c.Kind)) shown |= 1 << (int)c.Kind;
+                if (c.Kind == PieceKind.Source && c.CanTurn) shown |= TurningLamp;
+            }
+            return shown;
+        }
+
         [Test]
-        public void EveryLevelNeedsItsChapterIdea()
+        public void NothingAppearsBeforeItsLessonAndAllIsTaughtEarly()
+        {
+            int known = 0, count = 0, last = 0;
+            foreach (var l in All)
+            {
+                count++;
+                if (IsLesson(l))
+                {
+                    if ((Shown(l) & ~known) != 0) last = count;
+                    known |= Shown(l);
+                }
+                Assert.AreEqual(0, Shown(l) & ~known, l.Id);
+            }
+            Assert.LessOrEqual(last, 80, "every idea comes in the first chapters");
+            Assert.IsTrue(Chapters[0].Take(6).Any(l => l.Tag == "teach:splitter"), "something new right away");
+        }
+
+        [Test]
+        public void EveryLevelNeedsThoughtAndIdeasKeepChanging()
         {
             var rater = new LevelRater();
+            var needed = new List<int>();
             foreach (var l in All)
             {
                 var r = rater.Rate(l.Start, 400000);
                 Assert.IsTrue(r.Complete, l.Id);
-                bool Needs(PieceKind k) => (r.NeededKinds & 1 << (int)k) != 0;
-                bool ok = l.Chapter switch
-                {
-                    1 => Needs(PieceKind.Mirror),
-                    2 => Needs(PieceKind.Splitter),
-                    3 => r.NeedsMixing,
-                    4 => Needs(PieceKind.Filter),
-                    5 => r.NeedsCarry,
-                    6 => Needs(PieceKind.Prism),
-                    7 => Needs(PieceKind.Dichroic),
-                    8 => Needs(PieceKind.Wedge),
-                    9 => Needs(PieceKind.Fiber),
-                    _ => new[] { PieceKind.Prism, PieceKind.Dichroic, PieceKind.Wedge, PieceKind.Fiber }.Count(Needs) >= (IsLesson(l) ? 1 : 2)
-                };
-                Assert.IsTrue(ok, l.Id);
+                int needs = r.NeededKinds & Taught.Aggregate(0, (bits, k) => bits | 1 << (int)k);
+                if (r.NeedsCarry) needs |= Carry;
+                if (r.NeedsMixing) needs |= Mixing;
+                Assert.AreNotEqual(0, needs, l.Id);
+                needed.Add(needs);
                 if (IsLesson(l)) continue;
                 Assert.IsFalse(r.FollowerSolves, l.Id + " falls to the beam follower");
                 Assert.GreaterOrEqual(l.Par, 4, l.Id);
                 Assert.AreEqual(l.Difficulty, r.Difficulty, 0.06f, l.Id);
             }
+            int Ideas(IEnumerable<int> some) { int all = some.Aggregate(0, (x, y) => x | y), n = 0; for (; all != 0; all &= all - 1) n++; return n; }
+            for (int i = 0; i + 6 <= needed.Count; i++)
+                Assert.GreaterOrEqual(Ideas(needed.Skip(i).Take(6)), i < 36 ? 2 : i < 108 ? 3 : 4, "six levels from " + All.ElementAt(i).Id);
+            for (int c = 1; c < 10; c++) Assert.GreaterOrEqual(Ideas(needed.Skip(c * 36).Take(36)), 7, "chapter " + (c + 1));
         }
 
         [Test]
@@ -136,7 +164,7 @@ namespace PrismPulse.Tests
                 Assert.GreaterOrEqual(real.Min(l => l.Difficulty), 15f, id);
                 previous = real.Average(l => l.Difficulty);
                 // Every sixth level is a breather after the hardest of its wave (the finale is not).
-                for (int n = 11; n < 35; n += 6) Assert.Less(chapter[n].Difficulty, chapter[n - 1].Difficulty, chapter[n].Id);
+                for (int n = 11; n < 35; n += 6) if (!IsLesson(chapter[n - 1])) Assert.Less(chapter[n].Difficulty, chapter[n - 1].Difficulty, chapter[n].Id);
             }
         }
 
@@ -162,8 +190,8 @@ namespace PrismPulse.Tests
         public void CarryingStaysImportant()
         {
             var rater = new LevelRater();
-            for (int c = 5; c < 10; c++)
-                Assert.GreaterOrEqual(Chapters[c].Count(l => rater.Rate(l.Start, 400000).NeedsCarry), 9, "chapter " + (c + 1));
+            for (int c = 2; c < 10; c++)
+                Assert.GreaterOrEqual(Chapters[c].Count(l => rater.Rate(l.Start, 400000).NeedsCarry), 4, "chapter " + (c + 1));
         }
 
         [Test]

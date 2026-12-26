@@ -105,5 +105,31 @@ namespace PrismPulse.Tests
                         Assert.IsTrue(found, $"{(PieceKind)k} {r.In}->{r.Out}");
                     }
         }
+
+        [TestCase(PieceKind.Mirror, LightColor.None)]
+        [TestCase(PieceKind.FlatMirror, LightColor.None)]
+        [TestCase(PieceKind.Splitter, LightColor.None)]
+        [TestCase(PieceKind.Prism, LightColor.None)]
+        [TestCase(PieceKind.Dichroic, LightColor.Red)]
+        [TestCase(PieceKind.Wedge, LightColor.None)]
+        public void ThePreviewShowsWhatATurnReallyDoes(PieceKind kind, LightColor own)
+        {
+            for (int rot = 0; rot < OpticCatalog.Period(kind); rot++)
+            {
+                var b = Centre(kind, rot, LightColor.White, own);
+                int at = b.Index(2, 2);
+                var before = Trace(b);
+                var after = Trace(Centre(kind, (rot + 1) % OpticCatalog.Period(kind), LightColor.White, own));
+                for (int d = 0; d < 8; d++) Assert.AreEqual(after.Out[at * 8 + d], LightTracer.AfterTurn(b, before, at, (Dir)d), $"{kind} {rot} {(Dir)d}");
+            }
+        }
+
+        [Test]
+        public void ThePreviewOfALampIsItsNextDirection()
+        {
+            var b = Centre(PieceKind.Mirror, 0, LightColor.Red);
+            Assert.AreEqual(LightColor.Red, LightTracer.AfterTurn(b, Trace(b), b.Index(2, 4), Dir.E));
+            Assert.AreEqual(LightColor.None, LightTracer.AfterTurn(b, Trace(b), b.Index(2, 4), Dir.N));
+        }
     }
 }

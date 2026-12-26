@@ -15,7 +15,7 @@ namespace PrismPulse.Meta
     {
         public readonly int Number;
         public readonly string Name;
-        /// <summary>One short line about the new idea.</summary>
+        /// <summary>One short line about the idea in the spotlight. Every chapter mixes several.</summary>
         public readonly string Line;
         /// <summary>Shown once, when the sculpture is finished.</summary>
         public readonly string Ending;
@@ -41,8 +41,8 @@ namespace PrismPulse.Meta
 
         public static readonly IReadOnlyList<ChapterInfo> All = new[]
         {
-            new ChapterInfo(1, "First Light", "One lamp, a few mirrors.",
-                "You turned simple mirrors into a path of light. Every chapter from here builds on that.", 0xFFC46B,
+            new ChapterInfo(1, "First Light", "One lamp, a few mirrors, and the first tricks with light.",
+                "Mirrors, halves, colours, glass: you know the first tricks now. Every chapter from here mixes them.", 0xFFC46B,
                 S("Equal angles", "Light leaves a mirror at the same angle at which it arrived. Heron of Alexandria showed, about two thousand years ago, that this is also the shortest path from lamp to eye by way of the mirror."),
                 S("Seven times around", "In empty space, light covers about 300,000 kilometres every second. In that single second it could circle the Earth more than seven times."),
                 S("Mirrors on the Moon", "Apollo astronauts left reflectors on the Moon. Laser pulses sent from Earth still bounce back from them after about two and a half seconds. They show that the Moon moves away by almost 4 centimetres a year."),
@@ -50,7 +50,7 @@ namespace PrismPulse.Meta
                 S("Why paper is no mirror", "White paper sends back most of the light that falls on it, much like a mirror. But its surface is rough, so the light leaves in every direction, and no picture survives."),
                 S("Front and back", "A mirror doesn't swap left and right. It swaps front and back. Point to the right and your reflection points the same way. Point at the mirror and it points back at you.")),
 
-            new ChapterInfo(2, "Two Ways", "Half goes on, half turns away.",
+            new ChapterInfo(2, "Two Ways", "Half goes on, half turns away. New glass joins in.",
                 "One beam became many, and none of them was lost. You know how to share light now.", 0x9CCBFF,
                 S("The window at night", "Glass always reflects a little: about 8 percent of the light that meets a window straight on. By day the bright view hides it. At night, from a lit room, the window turns into a mirror."),
                 S("No such thing as one-way glass", "A “one-way” mirror works in both directions. It passes part of the light and reflects part of it, from either side. It only seems one-way because one room is bright and the other is dark."),
@@ -59,16 +59,16 @@ namespace PrismPulse.Meta
                 S("The beam that found nothing", "In 1887 Michelson and Morley split a beam to measure Earth's motion through the “ether”, which was thought to carry light. They found almost nothing. Einstein's relativity later explained why no ether is needed."),
                 S("Words in the air", "A teleprompter is a slanted sheet of glass in front of a camera. It reflects the text to the speaker, while the camera looks straight through the same glass and sees no words.")),
 
-            new ChapterInfo(3, "Mixing", "Colours that meet add up.",
+            new ChapterInfo(3, "Mixing", "Colours that meet add up, and light goes through fibres.",
                 "Red, green and blue: three lamps, and every colour here came from them.", 0xFF8FD6,
                 S("The first colour projection", "In 1861 James Clerk Maxwell showed a ribbon in colour by projecting three black and white photographs through red, green and blue filters, one on top of the other. Your screen still works with these three colours."),
                 S("Yellow without yellow", "Most screens make no yellow light at all. They show red and green dots so close together that they merge. Your eyes answer as they would to real yellow light."),
                 S("Three kinds of cones", "Most people have three kinds of colour-sensing cells in their eyes, called cones. Each answers to a different range of light. Your brain compares the three signals, and the result is colour."),
                 S("The colour that isn't there", "Look for magenta in a rainbow and you won't find it. No single wavelength of light looks magenta. You see it when red and blue light arrive together, with little green."),
-                S("Paint is different", "Mix paints and the result gets darker, because each paint takes some light away. Mix lights and the result gets brighter, because each lamp adds more. In this chapter, light only adds."),
+                S("Paint is different", "Mix paints and the result gets darker, because each paint takes some light away. Mix lights and the result gets brighter, because each lamp adds more. In this game, light only adds."),
                 S("White from blue", "Most white LEDs start with a blue light. A coating turns part of the blue into a broad yellow glow. Blue and yellow light together look white to your eyes.")),
 
-            new ChapterInfo(4, "Stained Glass", "Glass that keeps some colours.",
+            new ChapterInfo(4, "Stained Glass", "Glass that keeps some colours, among everything else.",
                 "Every pane took something away, and what was left was exactly right.", 0x6BE3A4,
                 S("Gold makes red", "Tiny grains of gold in glass can turn it deep ruby red. The grains are far smaller than a wavelength of light. They absorb much of the green and blue and let the red pass."),
                 S("The cup of two colours", "The Lycurgus Cup, made by Romans in the 4th century, looks green when light falls on it from the front, and red when light shines through it. Fine particles of gold and silver in the glass do this."),
@@ -77,7 +77,7 @@ namespace PrismPulse.Meta
                 S("Red fades first", "Water absorbs red light much faster than blue. A few tens of metres down, hardly any red is left, and a red fish looks dark. A diver's lamp brings its colour back."),
                 S("Lines in the sunlight", "In the 1810s Joseph von Fraunhofer mapped hundreds of dark lines in the colours of the Sun. Most of them are colours absorbed by gases around the Sun before the light sets out to us.")),
 
-            new ChapterInfo(5, "Carry", "Some pieces may travel.",
+            new ChapterInfo(5, "Carry", "More pieces may travel.",
                 "You found the right place for everything. Light only had to follow.", 0xFFA468,
                 S("The quickest way", "In the 17th century Pierre de Fermat proposed that light takes the quickest path, not the shortest one. This explains why it bends when it enters water, where it moves more slowly."),
                 S("Beams don't collide", "Cross the beams of two torches and nothing happens. Each goes on as if the other were not there. In everyday life, light passes through light without a trace."),
@@ -86,7 +86,7 @@ namespace PrismPulse.Meta
                 S("I see you, you see me", "If you can see someone's eyes in a mirror, that person can see yours. Any path that light can take in one direction, it can also take in the other."),
                 S("Bent by the Sun", "In 1919 astronomers photographed stars near the Sun during a total eclipse. The stars seemed slightly out of place. The Sun's gravity had bent their light, as Einstein had predicted.")),
 
-            new ChapterInfo(6, "Spectrum", "White light opens up.",
+            new ChapterInfo(6, "Spectrum", "White light opens up, and closes again.",
                 "Apart or together, it was always the same light. You can now take it both ways.", 0xBCA2FF,
                 S("Newton's second prism", "Newton sent one colour from a prism through a second prism. It bent again, but stayed the same colour. So the glass doesn't make the colours. They were in the white light all along."),
                 S("And back again", "Newton also brought the separated colours together again. The result was white light, as before. In this game, a prism does both jobs too."),
@@ -101,7 +101,7 @@ namespace PrismPulse.Meta
                 S("The dark spot", "Watch a standing soap film drain. Just before it bursts, its top often looks black. There the film is much thinner than a wavelength of light, and the two reflections cancel each other."),
                 S("Blue without blue", "The bright blue wings of many Morpho butterflies contain no blue pigment. Tiny layered ridges on their scales reflect blue light strongly. The colour comes from shape, not from dye."),
                 S("Clear lenses, purple shine", "Camera lenses have thin coatings that make reflections cancel, so more light gets through. It doesn't work equally well for all colours, so a faint purple or green shine often remains."),
-                S("Three mirrors in a projector", "Many projectors use colour mirrors like the ones in this chapter. They split white light into red, green and blue, make a picture with each, and join the three again."),
+                S("Three mirrors in a projector", "Many projectors use colour mirrors like the ones in this game. They split white light into red, green and blue, make a picture with each, and join the three again."),
                 S("A golden telescope", "The mirrors of the James Webb Space Telescope wear a layer of gold only about 100 nanometres thick. Gold reflects infrared light extremely well, and infrared is what the telescope was built to see.")),
 
             new ChapterInfo(8, "Bent Light", "Straight is no longer the only way.",
@@ -113,7 +113,7 @@ namespace PrismPulse.Meta
                 S("Water on the road", "On a hot day, the air just above a road is warmer and thinner than the air higher up. It bends light from the sky up towards your eyes. The puddle ahead is a piece of sky."),
                 S("Older than its name", "The rule for how light bends is named after Willebrord Snell, who found it in 1621. The scholar Ibn Sahl, working in Baghdad, already used an equal rule in a text from about the year 984.")),
 
-            new ChapterInfo(9, "Light Guides", "In at one end, out at the other.",
+            new ChapterInfo(9, "Light Guides", "In at one end, out at the other, again and again.",
                 "You sent light around every corner. Much of the world's talk travels the same way.", 0xFF9C94,
                 S("A perfect mirror", "Light inside glass that meets the surface at a flat enough angle can't get out. All of it is reflected. No metal mirror does this as well. It is what keeps light inside a fibre."),
                 S("Light under the sea", "When you open a page from another continent, it almost certainly reaches you as light. Glass fibres in cables on the sea floor carry nearly all data between continents."),

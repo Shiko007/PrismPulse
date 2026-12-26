@@ -4,7 +4,7 @@ using UnityEngine;
 namespace PrismPulse.Board
 {
     /// <summary>Numbers shared with Fx.shader.</summary>
-    internal enum FxKind { Flare, Ring, Burst, HintRing, TurnArrow, Path, Symbol, Pips, Socket, Cable, Pool, Shade }
+    internal enum FxKind { Flare, Ring, Burst, HintRing, TurnArrow, Path, Symbol, Pips, Socket, Cable, Pool, Shade, Guide, Preview }
 
     /// <summary>Small marks and glows, all in one mesh. The shader animates them, so it is refilled only when something moves or changes.</summary>
     internal sealed class FxLayer

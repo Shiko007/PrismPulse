@@ -195,11 +195,12 @@ namespace PrismPulse.Meta
             return stars;
         }
 
-        /// <summary>Chapter 1 is always open. Others open at 24 solved levels in the one before, and never close again once played.</summary>
+        /// <summary>Chapter 1 is always open. Others open at 24 solved levels in the one before. Solved levels of a closed chapter (moved there from an old save) don't open it, or its new pieces would come without their lessons.</summary>
         public bool IsChapterOpen(int chapter)
         {
             CheckChapter(chapter);
-            return chapter == 1 || _solved[chapter - 2] >= SolvedToOpenNext || _solved[chapter - 1] > 0;
+            for (int c = 1; c < chapter; c++) if (_solved[c - 1] < SolvedToOpenNext) return false;
+            return true;
         }
 
         public Goal NextGoal(int chapter)
@@ -301,7 +302,7 @@ namespace PrismPulse.Meta
 
         // Saving
 
-        public const int FormatVersion = 1;
+        public const int FormatVersion = 2;
 
         internal Dictionary<string, object> ToData()
         {
@@ -329,6 +330,7 @@ namespace PrismPulse.Meta
                     ["sound"] = (double)Settings.Sound,
                     ["haptics"] = Settings.Haptics,
                     ["symbols"] = Settings.ColorSymbols,
+                    ["guides"] = Settings.LightGuides,
                     ["reducedMotion"] = Settings.ReducedMotion
                 }
             };
@@ -338,12 +340,14 @@ namespace PrismPulse.Meta
         internal static PlayerProgress FromData(Dictionary<string, object> data)
         {
             var p = new PlayerProgress();
+            // Version 1 had one idea per chapter. The levels are the same, but most of them stand elsewhere now.
+            bool moved = Json.Int(data, "version", 1) < 2;
             if (Json.Get(data, "levels") is Dictionary<string, object> levels)
                 foreach (var pair in levels)
                 {
                     if (!LevelRef.TryParse(pair.Key, out var level) || !(pair.Value is List<object> v)) continue;
                     int stars = Json.Int(v, 0), moves = Json.Int(v, 1);
-                    int slot = Slot(level);
+                    int slot = moved ? LevelMoves.FromVersion1[Slot(level)] : Slot(level);
                     if (stars >= 1 && stars <= 3 && moves >= 0) p.Put(slot, new LevelRecord(stars, moves));
                     else p._later[slot] = Json.Int(v, 2) == 1;
                 }
@@ -358,7 +362,8 @@ namespace PrismPulse.Meta
             if (Json.Get(data, "seen") is List<object> seen)
                 foreach (object key in seen) p.MarkSeen(key as string);
             p.CurrentChapter = Math.Max(1, Math.Min(ChapterCount, Json.Int(data, "chapter", 1)));
-            if (!p.IsChapterOpen(p.CurrentChapter)) p.CurrentChapter = 1;
+            if (moved || !p.IsChapterOpen(p.CurrentChapter)) p.CurrentChapter = 1;
+            while (moved && p.CurrentChapter < ChapterCount && p.IsChapterOpen(p.CurrentChapter + 1)) p.CurrentChapter++;
             p.EndlessStep = Math.Max(1, Json.Int(data, "endless", 1));
             if (Json.Get(data, "settings") is Dictionary<string, object> s)
             {
@@ -366,6 +371,7 @@ namespace PrismPulse.Meta
                 p.Settings.Sound = (float)Json.Number(s, "sound", p.Settings.Sound);
                 p.Settings.Haptics = Json.Bool(s, "haptics", true);
                 p.Settings.ColorSymbols = Json.Bool(s, "symbols", false);
+                p.Settings.LightGuides = Json.Bool(s, "guides", true);
                 p.Settings.ReducedMotion = Json.Bool(s, "reducedMotion", false);
             }
             return p;
