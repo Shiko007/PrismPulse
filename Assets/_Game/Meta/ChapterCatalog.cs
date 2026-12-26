@@ -140,6 +140,12 @@ namespace PrismPulse.Meta
 
         public static LightStory Story(int chapter, int story) => Get(chapter).Stories[story - 1];
 
+        // A line on a full puzzle. Lessons are small and easy, these levels are not.
+        private static readonly Dictionary<string, string> Notes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["note:color"] = "Two colours now. A crystal lights up only when it gets exactly its own colour."
+        };
+
         private static readonly Dictionary<string, string> Lessons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["teach:turn"] = "Tap the mirror to turn it. Send the light to the crystal.",
@@ -187,7 +193,9 @@ namespace PrismPulse.Meta
         /// </summary>
         public static string Lesson(string tag, int chapter = 0)
         {
-            if (string.IsNullOrEmpty(tag) || !tag.StartsWith("teach:", StringComparison.OrdinalIgnoreCase)) return "";
+            if (string.IsNullOrEmpty(tag)) return "";
+            if (Notes.TryGetValue(tag, out string note)) return note;
+            if (!tag.StartsWith("teach:", StringComparison.OrdinalIgnoreCase)) return "";
             if (Aliases.TryGetValue(tag, out string alias)) tag = alias;
             if (Lessons.TryGetValue(tag, out string line)) return line;
             return chapter >= 1 && chapter <= All.Count ? Get(chapter).Line : "";

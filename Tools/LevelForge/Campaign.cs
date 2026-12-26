@@ -179,6 +179,12 @@ namespace PrismPulse.LevelForge
                     levels[i].Number = i + 1;
                     levels[i].Id = $"c{c:00}-{i + 1:000}";
                 }
+                if (c == 1)
+                {
+                    // Where two colours first share a board, one line explains it.
+                    var first = levels.FirstOrDefault(l => l.Tag == "" && l.Start.Cells.Where(x => x.Kind == PieceKind.Source).Select(x => x.Color).Distinct().Count() > 1);
+                    if (first != null) first.Tag = "note:color";
+                }
                 File.WriteAllText(Path.Combine(output, $"chapter{c:00}.txt"), string.Concat(levels.Select(l => LevelCodec.Write(l) + "\n")));
                 Console.WriteLine($"{c,2} ({all.Count}): " + string.Join(" ", levels.Select(l => $"{l.Difficulty:0}")));
             }

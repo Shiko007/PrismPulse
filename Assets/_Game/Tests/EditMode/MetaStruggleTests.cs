@@ -114,6 +114,7 @@ namespace PrismPulse.Tests
             Assert.AreEqual(60, ChapterCatalog.All.SelectMany(c => c.Stories).Select(s => s.Title).Distinct().Count());
             Assert.AreEqual(ChapterCatalog.Lesson("teach:fiber"), ChapterCatalog.Lesson("teach:fibre"));
             Assert.AreEqual("", ChapterCatalog.Lesson("finale"));
+            Assert.AreNotEqual("", ChapterCatalog.Lesson("note:color", 1));
             Assert.AreEqual(ChapterCatalog.Get(4).Line, ChapterCatalog.Lesson("teach:new-thing", 4));
         }
     }
