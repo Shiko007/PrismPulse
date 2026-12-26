@@ -117,6 +117,17 @@ namespace PrismPulse.Audio.Tests
                 _director.SetCalm(true);
             }, new NotConstraint(new AllocatingGCMemoryConstraint()));
         }
+
+        [UnityTest]
+        public IEnumerator MusicGoesOnAfterTheSoundDeviceChanged()
+        {
+            _director.PlayMusic(1);
+            yield return null;
+            AudioSettings.Reset(AudioSettings.GetConfiguration());
+            yield return null;
+            yield return null;
+            Assert.That(Music.Count(m => m.isPlaying), Is.EqualTo(1));
+        }
     }
 }
 #endif

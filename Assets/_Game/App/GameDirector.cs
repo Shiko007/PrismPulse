@@ -34,6 +34,8 @@ namespace PrismPulse.App
         private PlayInfo _info;
         private int _visit;          // changes with every puzzle or restart, so late answers from other threads are dropped
         private bool _hinting;
+        private int _hintAsked;     // changes with every hint, so an answer for an older position is dropped
+        private string _lesson;
         private int _shardsShown = -1, _shardChapter;
         private int _litShown;
         private Rect _view, _viewFrom, _viewTo;
@@ -115,7 +117,7 @@ namespace PrismPulse.App
             _progress.Visit(level);
             var data = _campaign.Get(level);
             Begin(data, PlayInfo.ForLevel(level, data.Par, 0), level.Chapter);
-            _ui.ShowLesson(LessonFor(data));
+            _ui.ShowLesson(_lesson = LessonFor(data));
         }
 
         private static string LessonFor(LevelData level)
@@ -143,6 +145,7 @@ namespace PrismPulse.App
         private async Task<LevelData> Make(Task<LevelData> work)
         {
             int visit = ++_visit;
+            if (!work.IsCompleted) _ui.ShowMaking(Strings.Making);
             try
             {
                 var level = await work;
@@ -151,6 +154,7 @@ namespace PrismPulse.App
             catch (Exception e)
             {
                 Debug.LogException(e);
+                if (this != null && visit == _visit) _ui.ShowMaking(Strings.MakingFailed);
                 return null;
             }
         }
@@ -159,6 +163,7 @@ namespace PrismPulse.App
         {
             _visit++;
             _hinting = false;
+            _lesson = null;
             _session = new PuzzleSession(level);
             _info = info;
             _info.Total = _session.Light.TargetCount;
@@ -213,7 +218,6 @@ namespace PrismPulse.App
             _visit++;
             _hinting = false;
             _session.Restart();
-            _litShown = 0;
             Refresh();
             if (replay)
             {
@@ -222,6 +226,7 @@ namespace PrismPulse.App
                 _audio.SetCalm(false);
             }
             else _struggle.Restarted(_info.Lit);
+            _ui.ShowLesson(_lesson);
             _board.Rebuild();
             _board.InputEnabled = true;
             _audio.Play(Sfx.Undo);
@@ -231,11 +236,13 @@ namespace PrismPulse.App
         {
             if (_session == null || _session.Solved || _hinting) return;
             _hinting = true;
-            int visit = _visit, moves = _session.Moves;
+            int visit = _visit, asked = ++_hintAsked;
             var session = _session;
-            var move = await _maker.Hint(session.Board);
+            Move? move = null;
+            try { move = await _maker.Hint(session.Board); }
+            catch (Exception e) { Debug.LogException(e); }
             // The player moved on while the solver was thinking.
-            if (this == null || visit != _visit || !_hinting || session.Solved || session.Moves != moves) return;
+            if (this == null || asked != _hintAsked || !_hinting || visit != _visit) return;
             _hinting = false;
             if (move == null) { _ui.ShowLesson(HintFallback); return; }
             session.CountHint();
@@ -253,7 +260,9 @@ namespace PrismPulse.App
             if (_info.Mode != PlayMode.Level) return;
             _progress.LeaveForLater(_info.Level);
             Save();
-            PlayFollowing();
+            // With nothing else left, starting the same level again would only throw the board away.
+            if (_progress.TryNextLevel(_info.Level, out var next) && next != _info.Level) PlayLevel(next);
+            else _ui.ShowHome();
         }
 
         private void Refresh()
@@ -328,16 +337,19 @@ namespace PrismPulse.App
         private void OnScreen(UiScreen screen)
         {
             bool puzzle = screen == UiScreen.Play || screen == UiScreen.Solved;
+            if (!puzzle) _visit++; // also stops a puzzle that is still being made from opening over the menus
             if (!puzzle && _session != null)
             {
-                _visit++;
                 _session = null;
                 _board.Hide();
                 _audio.SetCalm(false);
             }
             if (screen == UiScreen.Home || screen == UiScreen.ChapterFinished) ShowMonument(screen == UiScreen.ChapterFinished);
             else _monument.Hide();
-            if (screen == UiScreen.Home) { _audio.PlayMusic(0); Save(); }
+            if (screen != UiScreen.Home) return;
+            _audio.PlayMusic(0);
+            Save();
+            if (_progress.ExtrasOpen) _maker.Prepare(_progress.EndlessStep);
         }
 
         private void ShowMonument(bool finished)

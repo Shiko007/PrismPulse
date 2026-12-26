@@ -18,7 +18,7 @@ namespace PrismPulse.Board
         [SerializeField] internal MeshRenderer _beamRenderer, _fxRenderer;
 
         private const float TileWave = 0.035f, LightAfterTurn = 0.09f, LightAfterCarry = 0.12f, EntranceLight = 0.45f;
-        private const float WaveTime = 1.2f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f;
+        private const float WaveTime = 1.2f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
 
         /// <summary>The player asks for a move. Validate it, change the session, then call Apply. If Apply is not called, a dragged piece returns.</summary>
         public event Action<Move> MoveRequested;
@@ -59,6 +59,7 @@ namespace PrismPulse.Board
         private int _pressed = -1, _drop = -1;
         private bool _dragging, _touch, _applied;
         private Vector3 _pressPoint, _grabOffset;
+        private float _slid; // how far the finger has been from where it went down
 
         private bool _hasHint;
         private Move _hint;
@@ -207,6 +208,8 @@ namespace PrismPulse.Board
         {
             if (_session == null) return;
             _applied = true;
+            // Another finger can press Undo while a piece is held. Its cell is about to change, so let go of it first.
+            if (_pressed >= 0) { _input.Cancel(); PointerCancel(); }
             ClearHint();
             var board = _session.Board;
             float delay = LightAfterTurn;
@@ -711,6 +714,7 @@ namespace PrismPulse.Board
             _pressed = cell;
             _pressPoint = point;
             _touch = touch;
+            _slid = 0;
             _dragging = false;
             _at[cell].Press(true);
             _piecesMoving = true;
@@ -721,6 +725,7 @@ namespace PrismPulse.Board
         {
             if (_pressed < 0 || _session == null || !OnFloor(screen, 0.2f, out var point)) return;
             var board = _session.Board;
+            _slid = Mathf.Max(_slid, (point - _pressPoint).magnitude);
             if (!_dragging)
             {
                 if ((point - _pressPoint).sqrMagnitude < DragStart * DragStart || !board.CanCarry(_pressed)) return;
@@ -773,8 +778,10 @@ namespace PrismPulse.Board
             if (dragged)
             {
                 _applied = false;
-                if (drop >= 0 && drop != cell) MoveRequested?.Invoke(Move.Carry(cell, drop));
+                bool tap = _slid < TapReach; // a finger that slipped a little meant a tap
+                if (!tap && drop >= 0 && drop != cell) MoveRequested?.Invoke(Move.Carry(cell, drop));
                 if (!_applied && _session != null) piece.MoveTo(BoardSpace.Centre(board, cell), _reducedMotion);
+                if (tap && board.CanTurn(cell)) MoveRequested?.Invoke(Move.Turn(cell));
                 return;
             }
             // Sliding well away from a piece is a way to change your mind.

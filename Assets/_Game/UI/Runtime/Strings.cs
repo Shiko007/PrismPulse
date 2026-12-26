@@ -46,6 +46,8 @@ namespace PrismPulse.UI
         public const string Today = "Today";
         public const string Yesterday = "Yesterday";
         public const string Play = "Play";
+        public const string Making = "Making it...";
+        public const string MakingFailed = "Please try again";
 
         public const string LevelsNote = "Three levels are open at a time. Solve one and the next opens.";
         public const string LevelsLaterNote = "Marked levels are left for later. They wait for you.";

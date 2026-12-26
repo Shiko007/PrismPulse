@@ -28,6 +28,7 @@ namespace PrismPulse.UI
         private bool _cardOpen;
         private UiScreen _settingsFrom;
         private DateTime _today;
+        private int _dayPicked;
 
         private void BindMenus()
         {
@@ -372,7 +373,7 @@ namespace PrismPulse.UI
 
         private DayRow MakeDay(int age)
         {
-            var row = new DayRow { Root = MakeButton("day", UiScreen.Daily, () => DailyChosen?.Invoke(_today.AddDays(-age))) };
+            var row = new DayRow { Root = MakeButton("day", UiScreen.Daily, () => PickDay(age)) };
             if (age == 0) row.Root.AddToClassList("today");
             var names = Box("day-names");
             names.Add(row.Name = MakeLabel("day-name", ""));
@@ -383,6 +384,13 @@ namespace PrismPulse.UI
             row.Root.Add(row.Stars);
             row.Root.Add(row.Play = new Icon(IconKind.Play, "day-play"));
             return row;
+        }
+
+        private void PickDay(int age)
+        {
+            _days[_dayPicked].Date.text = Strings.Date(_today.AddDays(-_dayPicked));
+            _dayPicked = age;
+            DailyChosen?.Invoke(_today.AddDays(-age));
         }
 
         public void ShowDaily()
