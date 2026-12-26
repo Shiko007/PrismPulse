@@ -71,3 +71,5 @@ Tools/**/obj/
 !Tools/**/*.csproj
 __pycache__/
 *.blend1
+
+*.mdb.meta
