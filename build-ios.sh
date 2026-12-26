@@ -11,7 +11,10 @@ $unity -batchmode -quit -projectPath "$PWD" -buildTarget iOS -executeMethod Pris
   || { grep -E "error CS|Exception|Error building" Build/unity-ios.log | sort -u | head; exit 1; }
 signing=(-allowProvisioningUpdates CODE_SIGN_STYLE=Automatic)
 [[ -n ${UNSIGNED:-} ]] && signing=(CODE_SIGNING_ALLOWED=NO)
-xcodebuild -workspace Build/iOS/Unity-iPhone.xcworkspace -scheme Unity-iPhone -configuration Release \
+# CocoaPods adds a workspace when the Firebase plugins, which are not in git, are present.
+project=(-project Build/iOS/Unity-iPhone.xcodeproj)
+[[ -d Build/iOS/Unity-iPhone.xcworkspace ]] && project=(-workspace Build/iOS/Unity-iPhone.xcworkspace)
+xcodebuild $project -scheme Unity-iPhone -configuration Release \
   -destination "generic/platform=iOS" -derivedDataPath Build/iOS-derived $signing build > Build/xcode-ios.log 2>&1 \
   || { grep "error:" Build/xcode-ios.log | sort -u | head; exit 1; }
 app=Build/iOS-derived/Build/Products/Release-iphoneos/PrismPulse.app
