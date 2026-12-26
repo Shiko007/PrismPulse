@@ -99,6 +99,9 @@ namespace PrismPulse.UI
             // Settings
             On("settingsBack", UiScreen.Settings, LeaveSettings, UiSound.Back);
             Text("settingsTitle", Strings.Settings);
+            On("tutorial", UiScreen.Settings, () => TutorialPressed?.Invoke());
+            Text("tutorialText", Strings.Tutorial);
+            Text("tutorialNote", Strings.TutorialNote);
             Text("musicText", Strings.Music);
             Text("soundText", Strings.Sound);
             Text("hapticsText", Strings.Haptics);

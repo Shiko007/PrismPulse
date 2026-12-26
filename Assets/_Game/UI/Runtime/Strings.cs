@@ -32,6 +32,8 @@ namespace PrismPulse.UI
         public const string OfferLeave = "Leave it for later? It will wait for you.";
         public const string OfferSkip = "Not your puzzle? Skipping is free.";
 
+        public const string Tutorial = "How to play";
+        public const string TutorialNote = "Play the guided first levels again. Your stars stay.";
         public const string Music = "Music";
         public const string Sound = "Sound";
         public const string Haptics = "Vibration";

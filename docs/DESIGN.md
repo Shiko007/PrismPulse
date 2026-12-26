@@ -14,7 +14,7 @@ Unity 6000.3.9f1, URP 3D, UI Toolkit, DOTween. Assets are made in Blender by scr
 
 ## Chapters: 10 x 36 levels = 360, plus a daily puzzle and endless mode
 
-New ideas come early and are mixed from then on: by the end of chapter 2 the player knows all but the fibre, which comes in chapter 3.
+New ideas come one at a time and are mixed from then on; the last one, the fibre, comes in the middle of chapter 3.
 Each chapter keeps one idea in the spotlight.
 
 | # | Name | Spotlight | Real physics |
@@ -32,9 +32,8 @@ Each chapter keeps one idea in the spotlight.
 
 ### Difficulty (a decision by the owner: challenging, never "very easy")
 
-- Only levels tagged `teach:*` may be trivial: 1-1 to 1-6 are the tutorial, and each later idea opens with 2 short teaching levels.
-- Right after the tutorial levels are *easy but real*: they need thought. No one-tap levels, no level that
-  is solved by simply following the beam from the lamp and tapping each piece until it points at the next.
+- The start is gentle (a later decision, after the first players found it too complicated): guided lessons, 3 to 6 pieces in chapter 1, slowly more until chapter 5.
+- From chapter 3 on no level is solved by simply following the beam from the lamp and tapping each piece until it points at the next.
 - It rises within and across chapters as a sawtooth: tension, then a slightly easier breather about every 6th level, never below the "easy" floor.
 - Levels must not feel the same: vary board size (5x5 up to 7x9, portrait shaped), lamps, targets, layout and symmetry.
 - Fair: every level is proven solvable by the solver, and Par is achievable.

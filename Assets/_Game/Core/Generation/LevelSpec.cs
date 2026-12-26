@@ -30,6 +30,8 @@ namespace PrismPulse.Core.Generation
         public PieceKind[] ExtraKinds = new PieceKind[0];
         public int MinExtraKinds;
         public bool RequireCarry;
+        /// <summary>For the first levels: following the light may be enough.</summary>
+        public bool Plain;
         /// <summary>Some crystal must need beams of different colours arriving from different sides.</summary>
         public bool RequireMixing;
 

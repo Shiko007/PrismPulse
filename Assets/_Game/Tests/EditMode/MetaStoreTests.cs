@@ -115,15 +115,15 @@ namespace PrismPulse.Tests
             Assert.AreEqual(LoadOutcome.Loaded, new ProgressStore(_path).Load(out var p));
             Assert.AreEqual(3, p.TotalSolved);
             Assert.AreEqual(3, p.Record(new LevelRef(1, 1)).Stars);
-            Assert.AreEqual(4, p.Record(new LevelRef(1, 4)).BestMoves);
-            Assert.AreEqual(9, p.Record(new LevelRef(2, 24)).BestMoves);
+            Assert.AreEqual(4, p.Record(new LevelRef(1, 9)).BestMoves);
+            Assert.AreEqual(9, p.Record(new LevelRef(3, 1)).BestMoves);
             Assert.IsTrue(p.IsLeftForLater(new LevelRef(10, 36)));
             Assert.IsFalse(p.IsChapterOpen(2), "its new pieces need their lessons first");
             Assert.AreEqual(1, p.CurrentChapter);
             // Saved again, nothing moves a second time.
             Assert.IsTrue(new ProgressStore(_path).Save(p));
             Assert.AreEqual(LoadOutcome.Loaded, new ProgressStore(_path).Load(out p));
-            Assert.AreEqual(4, p.Record(new LevelRef(1, 4)).BestMoves);
+            Assert.AreEqual(4, p.Record(new LevelRef(1, 9)).BestMoves);
             Assert.AreEqual(3, p.TotalSolved);
         }
     }

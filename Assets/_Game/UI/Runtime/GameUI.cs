@@ -23,6 +23,8 @@ namespace PrismPulse.UI
         public event Action<LevelRef> LevelChosen;
         /// <summary>The big button on Home. Start PlayerProgress.TryNextLevel, or endless if that returns false.</summary>
         public event Action PlayPressed;
+        /// <summary>"How to play" in the settings.</summary>
+        public event Action TutorialPressed;
         public event Action<DateTime> DailyChosen;
         public event Action EndlessChosen;
         public event Action UndoPressed;

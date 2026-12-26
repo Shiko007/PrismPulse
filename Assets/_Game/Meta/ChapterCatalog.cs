@@ -41,7 +41,7 @@ namespace PrismPulse.Meta
 
         public static readonly IReadOnlyList<ChapterInfo> All = new[]
         {
-            new ChapterInfo(1, "First Light", "One lamp, a few mirrors, and the first tricks with light.",
+            new ChapterInfo(1, "First Light", "One lamp, a few mirrors, and light that splits in two.",
                 "Mirrors, halves, colours, glass: you know the first tricks now. Every chapter from here mixes them.", 0xFFC46B,
                 S("Equal angles", "Light leaves a mirror at the same angle at which it arrived. Heron of Alexandria showed, about two thousand years ago, that this is also the shortest path from lamp to eye by way of the mirror."),
                 S("Seven times around", "In empty space, light covers about 300,000 kilometres every second. In that single second it could circle the Earth more than seven times."),
@@ -50,7 +50,7 @@ namespace PrismPulse.Meta
                 S("Why paper is no mirror", "White paper sends back most of the light that falls on it, much like a mirror. But its surface is rough, so the light leaves in every direction, and no picture survives."),
                 S("Front and back", "A mirror doesn't swap left and right. It swaps front and back. Point to the right and your reflection points the same way. Point at the mirror and it points back at you.")),
 
-            new ChapterInfo(2, "Two Ways", "Half goes on, half turns away. New glass joins in.",
+            new ChapterInfo(2, "Two Ways", "Pieces you can carry, prisms and colour mirrors.",
                 "One beam became many, and none of them was lost. You know how to share light now.", 0x9CCBFF,
                 S("The window at night", "Glass always reflects a little: about 8 percent of the light that meets a window straight on. By day the bright view hides it. At night, from a lit room, the window turns into a mirror."),
                 S("No such thing as one-way glass", "A “one-way” mirror works in both directions. It passes part of the light and reflects part of it, from either side. It only seems one-way because one room is bright and the other is dark."),
@@ -59,7 +59,7 @@ namespace PrismPulse.Meta
                 S("The beam that found nothing", "In 1887 Michelson and Morley split a beam to measure Earth's motion through the “ether”, which was thought to carry light. They found almost nothing. Einstein's relativity later explained why no ether is needed."),
                 S("Words in the air", "A teleprompter is a slanted sheet of glass in front of a camera. It reflects the text to the speaker, while the camera looks straight through the same glass and sees no words.")),
 
-            new ChapterInfo(3, "Mixing", "Colours that meet add up, and light goes through fibres.",
+            new ChapterInfo(3, "Mixing", "Colours add up, light bends and travels through fibres.",
                 "Red, green and blue: three lamps, and every colour here came from them.", 0xFF8FD6,
                 S("The first colour projection", "In 1861 James Clerk Maxwell showed a ribbon in colour by projecting three black and white photographs through red, green and blue filters, one on top of the other. Your screen still works with these three colours."),
                 S("Yellow without yellow", "Most screens make no yellow light at all. They show red and green dots so close together that they merge. Your eyes answer as they would to real yellow light."),
@@ -154,7 +154,7 @@ namespace PrismPulse.Meta
             ["teach:choice"] = "You don't need every mirror here. Undo and restart are free, so try things out.",
             ["teach:undo"] = "Undo and restart are free. Try things out.",
             ["teach:color"] = "A crystal lights up only when it gets exactly its own colour.",
-            ["teach:splitter"] = "This glass is half a mirror: light goes through and turns, both at once.",
+            ["teach:splitter"] = "A half mirror: half the light goes straight on, the other half turns.",
             ["teach:branches"] = "Each half of the light needs its own way to a crystal.",
             ["teach:mixing"] = "Colours that meet in a crystal add up. Red and blue make magenta.",
             ["teach:lamp"] = "A lamp on a round mount turns too. Tap it.",
@@ -175,6 +175,28 @@ namespace PrismPulse.Meta
             ["teach:journey"] = "Everything works together now. Follow one colour at a time.",
             ["teach:wall"] = "Dark blocks stop the light. Find a way around them."
         };
+
+        // Guided lessons: the piece to touch is marked after every move, with a line for each step. The last line stays.
+        private static readonly Dictionary<string, string[]> Steps = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["teach:turn"] = new[] { "Bring the light to the crystal. Tap the glowing mirror to turn it." },
+            ["teach:mirror"] = new[] { "Tap the glowing mirror. The faint dots show where its light will go.", "Good. Now the next mirror sends the light up to the crystal." },
+            ["teach:splitter"] = new[] { "New: a half mirror, with gaps in it. Half the light goes straight on, half turns. Tap it." },
+            ["teach:mixing"] = new[] { "New: this crystal wants magenta. That is red and blue together. Bring the blue light in too." },
+            ["teach:filter"] = new[] { "New: coloured glass. It lets only its own colour through. Send the white light through the red glass." },
+            ["teach:carry"] = new[] { "New: this piece can move. Drag it from its ring to the other ring." },
+            ["teach:prism"] = new[] { "New: a prism. It opens white light into red, green and blue. Turn it until the light meets its flat side." },
+            ["teach:dichroic"] = new[] { "New: a colour mirror. It turns only its own colour, and the others go straight on." },
+            ["teach:wedge"] = new[] { "New: a wedge. It bends the light onto the diagonal." },
+            ["teach:fiber"] = new[] { "New: a fibre. Light goes in at one end and comes out at the other." }
+        };
+
+        /// <summary>True if every move of this lesson is shown.</summary>
+        public static bool IsGuided(string tag) => tag != null && Steps.ContainsKey(tag);
+
+        /// <summary>What to do after this many moves of a guided lesson, or null.</summary>
+        public static string Step(string tag, int moves) =>
+            tag != null && Steps.TryGetValue(tag, out var lines) ? lines[Math.Min(Math.Max(0, moves), lines.Length - 1)] : null;
 
         private static readonly Dictionary<string, string> Aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

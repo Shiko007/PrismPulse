@@ -209,6 +209,7 @@ Shader "PrismPulse/Fx"
                 {
                     // Two bends, one on each side of a mirror that lies from bottom left to top right.
                     float d = min(abs(length(p - float2(1, -1)) - 1), abs(length(p - float2(-1, 1)) - 1));
+                    if (value > 0.5) d = min(d, min(abs(p.x), abs(p.y))); // half a mirror: light also goes straight on
                     half line_ = 1 - smoothstep(0.03, 0.03 + fwidth(r) * 1.5, d);
                     half glow = exp(-d * d * 90) * 0.45h;
                     half ends = saturate((1 - max(abs(p.x), abs(p.y))) * 3.5);

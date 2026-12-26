@@ -201,6 +201,7 @@
         </ui:VisualElement>
         <ui:ScrollView class="scroll" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
           <ui:VisualElement class="list">
+            <ui:Button name="tutorial" class="setting panel"><ui:VisualElement class="setting-names"><ui:Label name="tutorialText" class="setting-name" /><ui:Label name="tutorialNote" class="setting-note" /></ui:VisualElement><p:Icon kind="Play" /></ui:Button>
             <ui:VisualElement class="setting panel"><ui:Label name="musicText" class="setting-name" /><ui:Slider name="music" class="volume" low-value="0" high-value="1" fill="true" /></ui:VisualElement>
             <ui:VisualElement class="setting panel"><ui:Label name="soundText" class="setting-name" /><ui:Slider name="sound" class="volume" low-value="0" high-value="1" fill="true" /></ui:VisualElement>
             <ui:Button name="haptics" class="setting panel"><ui:VisualElement class="setting-names"><ui:Label name="hapticsText" class="setting-name" /><ui:Label name="hapticsNote" class="setting-note" /></ui:VisualElement><ui:VisualElement class="switch"><ui:VisualElement class="knob" /></ui:VisualElement></ui:Button>

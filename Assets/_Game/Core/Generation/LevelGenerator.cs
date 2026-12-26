@@ -160,7 +160,7 @@ namespace PrismPulse.Core.Generation
         private bool IsSound(Draft d)
         {
             var r = d.Rating;
-            return d.Score > Bad && r.Complete && r.Solutions > 0 && !r.FollowerSolves && r.Par >= Math.Min(4, _spec.MinPar)
+            return d.Score > Bad && r.Complete && r.Solutions > 0 && (_spec.Plain || !r.FollowerSolves) && r.Par >= Math.Min(4, _spec.MinPar)
                    && MissingWishes(r) == 0;
         }
 
@@ -257,7 +257,7 @@ namespace PrismPulse.Core.Generation
 
             int score = -Math.Abs(r.Score - _spec.Difficulty * 10);
             score -= MissingWishes(r) * 900;
-            if (r.FollowerSolves) score -= 700;
+            if (r.FollowerSolves && !_spec.Plain) score -= 700;
             score -= Math.Max(0, _spec.MinPar - r.Par) * 160;
             score -= Math.Max(0, r.Par - _spec.MaxPar) * 90;
             score -= Math.Min(r.Solutions - 1, 6) * 28;

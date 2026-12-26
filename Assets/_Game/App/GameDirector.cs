@@ -36,6 +36,9 @@ namespace PrismPulse.App
         private bool _hinting;
         private int _hintAsked;     // changes with every hint, so an answer for an older position is dropped
         private string _lesson;
+        private bool _guided;        // a lesson that shows every tap
+        private bool _tour;          // "How to play": the first levels in order, solved or not
+        private const int TourEnd = 10;
         private int _shardsShown = -1, _shardChapter;
         private int _litShown;
         private Rect _view, _viewFrom, _viewTo;
@@ -60,6 +63,7 @@ namespace PrismPulse.App
             _ui.PlayPressed += PlayNext;
             _ui.NextPressed += PlayFollowing;
             _ui.LevelChosen += PlayLevel;
+            _ui.TutorialPressed += () => { PlayLevel(new LevelRef(1, 1)); _tour = true; };
             _ui.DailyChosen += PlayDaily;
             _ui.EndlessChosen += PlayEndless;
             _ui.UndoPressed += Undo;
@@ -107,6 +111,12 @@ namespace PrismPulse.App
         private void PlayFollowing()
         {
             if (_info.Mode == PlayMode.Endless) { PlayEndless(); return; }
+            if (_tour && _info.Mode == PlayMode.Level && _info.Level.Chapter == 1 && _info.Level.Number < TourEnd)
+            {
+                var next = new LevelRef(1, _info.Level.Number + 1);
+                if (_progress.CanPlay(next)) { PlayLevel(next); return; }
+            }
+            _tour = false;
             if (_info.Mode == PlayMode.Level && _progress.TryNextLevel(_info.Level, out var level)) PlayLevel(level);
             else PlayNext();
         }
@@ -118,6 +128,23 @@ namespace PrismPulse.App
             var data = _campaign.Get(level);
             Begin(data, PlayInfo.ForLevel(level, data.Par, 0), level.Chapter);
             _ui.ShowLesson(_lesson = LessonFor(data));
+            _guided = ChapterCatalog.IsGuided(data.Tag);
+            Guide();
+        }
+
+        /// <summary>In a guided lesson, says what to do now and marks the piece to touch. It doesn't count as a hint.</summary>
+        private async void Guide()
+        {
+            if (!_guided || _session == null || _session.Solved) return;
+            var session = _session;
+            int visit = _visit, moves = session.Moves;
+            string step = ChapterCatalog.Step(session.Level.Tag, moves);
+            if (step != null) _ui.ShowLesson(_lesson = step);
+            Move? move = null;
+            try { move = await _maker.Hint(session.Board); }
+            catch (Exception e) { Debug.LogException(e); }
+            if (this == null || visit != _visit || session != _session || session.Moves != moves || session.Solved || move == null) return;
+            _board.ShowHint(move.Value);
         }
 
         private static string LessonFor(LevelData level)
@@ -164,6 +191,7 @@ namespace PrismPulse.App
             _visit++;
             _hinting = false;
             _lesson = null;
+            _guided = false;
             _session = new PuzzleSession(level);
             _info = info;
             _info.Total = _session.Light.TargetCount;
@@ -199,6 +227,7 @@ namespace PrismPulse.App
             _struggle.Moved(_session.Light.LitTargets);
             Refresh();
             if (_session.Solved) Finish();
+            else Guide();
         }
 
         private void Undo()
@@ -209,6 +238,7 @@ namespace PrismPulse.App
             _audio.Play(Sfx.Undo);
             _struggle.Undone(_session.Light.LitTargets);
             Refresh();
+            Guide();
         }
 
         private void Restart()
@@ -229,6 +259,7 @@ namespace PrismPulse.App
             _ui.ShowLesson(_lesson);
             _board.Rebuild();
             _board.InputEnabled = true;
+            Guide();
             _audio.Play(Sfx.Undo);
         }
 
@@ -337,6 +368,7 @@ namespace PrismPulse.App
         private void OnScreen(UiScreen screen)
         {
             bool puzzle = screen == UiScreen.Play || screen == UiScreen.Solved;
+            if (!puzzle) _tour = false;
             if (!puzzle) _visit++; // also stops a puzzle that is still being made from opening over the menus
             if (!puzzle && _session != null)
             {

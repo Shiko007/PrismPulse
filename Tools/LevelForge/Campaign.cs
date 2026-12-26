@@ -226,7 +226,7 @@ namespace PrismPulse.LevelForge
         private static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
         // The kinds on the board as seen in all eight orientations.
-        private static string[] Pictures(BoardState b)
+        internal static string[] Pictures(BoardState b)
         {
             var all = new string[8];
             for (int o = 0; o < 8; o++)
@@ -253,7 +253,7 @@ namespace PrismPulse.LevelForge
             return false;
         }
 
-        private static double Overlap(string a, string b)
+        internal static double Overlap(string a, string b)
         {
             if (a.Length != b.Length || a[0] != b[0]) return 0;
             int same = 0, any = 0;
