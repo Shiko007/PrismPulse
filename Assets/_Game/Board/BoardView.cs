@@ -19,7 +19,7 @@ namespace PrismPulse.Board
 
         private const float TileWave = 0.035f, LightAfterTurn = 0.09f, LightAfterCarry = 0.12f, EntranceLight = 0.45f;
         private const float GuideGain = 0.06f, PreviewGain = 0.15f;
-        private const float WaveTime = 1.2f, BreakStart = 0.32f, BreakGap = 0.13f, BreakSpan = 0.65f, BreakRest = 0.5f, SwellTime = 0.24f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
+        private const float WaveTime = 1.2f, BreakStart = 0.32f, BreakGap = 0.13f, BreakSpan = 0.65f, BreakRest = 0.5f, PerfectRest = 0.8f, SwellTime = 0.24f, SlowRate = 0.35f, FinaleStart = 0.42f, FinaleStep = 0.10f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
 
         /// <summary>The player asks for a move. Validate it, change the session, then call Apply. If Apply is not called, a dragged piece returns.</summary>
         public event Action<Move> MoveRequested;
@@ -28,6 +28,10 @@ namespace PrismPulse.Board
         public event Action PieceGrabbed;
         /// <summary>The glass of a crystal breaks after the puzzle is solved: which one, starting at 1, and how many.</summary>
         public event Action<int, int> CrystalBroke;
+        /// <summary>The last crystal of a perfect solve bursts in all colours.</summary>
+        public event Action RainbowBurst;
+        /// <summary>The whole board starts to break into light, at the end of a chapter.</summary>
+        public event Action BoardBroke;
         /// <summary>The player tapped something that cannot turn.</summary>
         public event Action IllegalTap;
         /// <summary>Set by the App: is a screen point (pixels, origin bottom left) covered by UI?</summary>
@@ -76,6 +80,11 @@ namespace PrismPulse.Board
         private readonly List<int> _toBreak = new List<int>(8);
         private int _swelled, _broken;
         private bool _shattering;
+        private bool _perfect, _finale;
+        private float _rainbowAt = -1;
+        private Vector3 _burstCentre;
+        private readonly List<Blast> _blasts = new List<Blast>(96);
+        private bool _blowing;
 
         public bool InputEnabled
         {
@@ -249,8 +258,14 @@ namespace PrismPulse.Board
             _solving = false;
             _waveAt = -1;
             Shader.SetGlobalVector(WaveId, Vector4.zero);
+            bool rebuild = _blowing;
             StopBreaking();
             for (int i = 0; i < _active.Count; i++) _active[i].Mend();
+            if (rebuild)
+            {
+                _shownAt = _stage.Clock;
+                BuildGround(_session.Board);
+            }
 
             // Keep every piece that is already in its place, then let the carried ones fly home.
             var board = _session.Board;
@@ -303,7 +318,9 @@ namespace PrismPulse.Board
             _fxDirty = true;
         }
 
-        public void PlaySolved(Action finished)
+        /// <param name="perfect">Solved at par: the last crystal bursts in all colours.</param>
+        /// <param name="finale">The end of a chapter: the whole board breaks into light.</param>
+        public void PlaySolved(Action finished, bool perfect = false, bool finale = false)
         {
             if (_session == null) { finished?.Invoke(); return; }
             _input.Cancel();
@@ -325,18 +342,114 @@ namespace PrismPulse.Board
                 return near != 0 ? near : a.CompareTo(b);
             });
             _shattering = _toBreak.Count > 0;
+            _perfect = perfect;
+            _finale = finale && _shattering;
             _piecesMoving = true;
+        }
+
+        /// <summary>The splinters that are flying now, for the light that goes into the sculpture.</summary>
+        public void CollectSplinters(List<Vector3> at, List<Vector4> light)
+        {
+            int flying = 0;
+            foreach (var shatter in _shatters) if (shatter.Active) flying++;
+            foreach (var shatter in _shatters) shatter.Collect(at, light, Mathf.Max(3, flying * 2));
         }
 
         private void StopBreaking()
         {
             _shattering = false;
             _swelled = _broken = 0;
+            _perfect = _finale = _blowing = false;
+            _rainbowAt = -1;
+            _blasts.Clear();
+            _stage.Rate = 1;
             _toBreak.Clear();
             for (int i = 0; i < _shatters.Count; i++) _shatters[i].Stop();
         }
 
         private float BreakTime => Mathf.Min(BreakGap, BreakSpan / Mathf.Max(1, _toBreak.Count)); // many crystals break faster
+
+        private float LastBreak => _waveAt + BreakStart + BreakTime * (_toBreak.Count - 1);
+
+        /// <summary>Time slows while the last crystal swells, and runs again once it has burst.</summary>
+        private float Rate(float now)
+        {
+            if (!_solving || _toBreak.Count == 0) return 1;
+            float u = now - LastBreak;
+            float slow = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-SwellTime, -0.15f, u)) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.06f, 0.26f, u)));
+            return Mathf.Lerp(1, SlowRate, slow);
+        }
+
+        private Shatter FreeShatter()
+        {
+            foreach (var shatter in _shatters) if (!shatter.Active) return shatter;
+            var made = new Shatter(_library, _content);
+            _shatters.Add(made);
+            return made;
+        }
+
+        private void Rainbow(PieceView piece, float now)
+        {
+            _rainbowAt = now;
+            for (int i = 0; i < Spectrum.Length; i++)
+                FreeShatter().Break(piece.Ground, Palette.Light(Spectrum[i], 0.7f, 0.6f), Palette.Light(Spectrum[i], 2.2f), 1000 + i, 1.75f);
+            _shattering = true;
+            RainbowBurst?.Invoke();
+        }
+
+        private static readonly LightColor[] Spectrum = { LightColor.Red, LightColor.Yellow, LightColor.Green, LightColor.Cyan, LightColor.Blue, LightColor.Magenta };
+
+        private void StartFinale()
+        {
+            _blowing = true;
+            var random = new System.Random(36);
+            void Add(Transform part, PieceView piece, Vector3 at, float late)
+            {
+                var axis = new Vector3((float)random.NextDouble() * 2 - 1, 0.35f, (float)random.NextDouble() * 2 - 1).normalized;
+                float start = Vector3.Distance(at, _burstCentre) * FinaleStep + late + 0.06f * (float)random.NextDouble();
+                _blasts.Add(new Blast(part, piece, at, axis, start));
+            }
+            var board = _session.Board;
+            for (int i = 0; i < board.Count; i++)
+            {
+                Add(_tiles[i], null, BoardSpace.Centre(board, i), 0.08f);
+                if (_at[i] != null) Add(null, _at[i], BoardSpace.Centre(board, i), 0);
+            }
+            foreach (var list in new[] { _edges, _corners, _sockets })
+                foreach (var part in list) if (part.gameObject.activeSelf) Add(part, null, part.localPosition, 0.08f);
+            _beams.Clear();
+            BoardBroke?.Invoke();
+        }
+
+        /// <summary>When the last part of the board is gone, in seconds after the finale starts.</summary>
+        private float FinaleTime()
+        {
+            var board = _session.Board;
+            return new Vector2(board.Width, board.Height).magnitude * FinaleStep + 0.2f + Blast.Life;
+        }
+
+        private void TickFinale(float age, float now)
+        {
+            foreach (var blast in _blasts)
+            {
+                float t = Mathf.Clamp01((age - blast.Start) / Blast.Life);
+                if (t <= 0) continue;
+                blast.Set(t);
+                if (blast.Piece == null || blast.Burst) continue;
+                blast.Burst = true;
+                if (blast.Piece.Kind == PieceKind.Wall || blast.Piece.Broken || Flying() >= 14) continue;
+                FreeShatter().Break(blast.Piece.Ground, blast.Piece.Tint, blast.Light, _blasts.IndexOf(blast), 1.2f);
+                _shattering = true;
+            }
+            _piecesMoving = _fxDirty = true;
+        }
+
+        private int Flying()
+        {
+            int n = 0;
+            foreach (var shatter in _shatters) if (shatter.Active) n++;
+            return n;
+        }
 
         private void TickBreaking(float now, float dt)
         {
@@ -352,14 +465,19 @@ namespace PrismPulse.Board
             {
                 int cell = _toBreak[_broken];
                 var piece = _at[cell];
-                if (_broken == _shatters.Count) _shatters.Add(new Shatter(_library, _content));
-                _shatters[_broken].Break(piece.Ground, piece.Tint, piece.Inner, cell * 31 + 7);
+                FreeShatter().Break(piece.Ground, piece.Tint, piece.Inner, cell * 31 + 7);
                 piece.BreakGlass();
                 _burstAt[cell] = now;
                 _broken++;
                 _fxDirty = _piecesMoving = true;
                 CrystalBroke?.Invoke(_broken, _toBreak.Count);
                 if (_session == null || !_shattering) return; // a listener hid the board
+                if (_broken == _toBreak.Count)
+                {
+                    _burstCentre = piece.Ground;
+                    if (_perfect) Rainbow(piece, now);
+                    if (_session == null || !_shattering) return;
+                }
                 flying = true;
             }
             // The burst of light is drawn as long as something flies.
@@ -399,7 +517,9 @@ namespace PrismPulse.Board
         internal void Tick(float dt)
         {
             if (_session == null) return;
+            dt *= _stage.Rate; // the clock has already run at this rate
             float now = _stage.Clock;
+            _stage.Rate = Rate(now);
             if (_pixelWidth != _stage.Camera.pixelWidth || _pixelHeight != _stage.Camera.pixelHeight) FitCamera();
             if (_themeVersion != _stage.ThemeVersion) ApplyTheme();
             if (_tilesMoving) TickTiles(now - _shownAt);
@@ -413,6 +533,12 @@ namespace PrismPulse.Board
                 fxFollows = true;
             }
             if (_shattering) TickBreaking(now, dt);
+            if (_finale && _solving && _broken == _toBreak.Count)
+            {
+                float age = now - LastBreak - FinaleStart;
+                if (age >= 0 && !_blowing) StartFinale();
+                if (_blowing) TickFinale(age, now);
+            }
             if (_solving) TickWave(now);
             if (_session == null) return;
 
@@ -498,6 +624,8 @@ namespace PrismPulse.Board
                 list.Add(made.transform);
             }
             list[index].gameObject.SetActive(true);
+            list[index].localRotation = prefab.transform.localRotation;
+            list[index].localScale = prefab.transform.localScale;
             return list[index];
         }
 
@@ -617,6 +745,22 @@ namespace PrismPulse.Board
         {
             var board = _session.Board;
             _fx.Begin();
+            if (_rainbowAt >= 0)
+                for (int i = 0; i < Spectrum.Length; i++)
+                    if (now - _rainbowAt - 0.07f * i < 0.8f)
+                        _fx.Add(FxKind.Burst, _burstCentre + new Vector3(0, 0.5f + 0.01f * i, 0), 3.4f - 0.3f * i, Palette.Light(Spectrum[i], 1.5f), 1, 0, _rainbowAt + 0.07f * i);
+            if (_blowing)
+            {
+                float started = LastBreak + FinaleStart;
+                foreach (var blast in _blasts)
+                {
+                    float age = now - started - blast.Start;
+                    if (age < 0 || age > 0.75f) continue;
+                    _fx.Add(FxKind.Burst, blast.Home + new Vector3(0, 0.4f, 0), blast.Piece != null ? 1.5f : 0.8f, blast.Light * (blast.Piece != null ? 0.8f : 0.4f), 0, 0, started + blast.Start);
+                }
+                _fx.End();
+                return;
+            }
             Cables(board, now);
             for (int i = 0; i < board.Count; i++)
             {
@@ -769,7 +913,8 @@ namespace PrismPulse.Board
             float reach = new Vector2(board.Width, board.Height).magnitude * 0.5f + 1.5f;
             Shader.SetGlobalVector(WaveId, _reducedMotion ? Vector4.zero : new Vector4(0, 0, t * reach, (1 - t) * 0.9f));
             // The last crystal must be seen before anything covers the board.
-            if (t < 1 || (_toBreak.Count > 0 && age < BreakStart + BreakTime * (_toBreak.Count - 1) + BreakRest)) return;
+            float rest = _finale ? FinaleStart + FinaleTime() : _perfect ? PerfectRest : BreakRest;
+            if (t < 1 || (_toBreak.Count > 0 && now < LastBreak + rest)) return;
             _solving = false;
             Shader.SetGlobalVector(WaveId, Vector4.zero);
             var finished = _finished;

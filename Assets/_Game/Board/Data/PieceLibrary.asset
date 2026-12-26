@@ -66,4 +66,6 @@ MonoBehaviour:
   Beam: {fileID: 2100000, guid: 4106e518c394047278f0ea2e4cf2a035, type: 2}
   Fx: {fileID: 2100000, guid: 02bd51c8310bf4af88debaf01a35936e, type: 2}
   Ghost: {fileID: 2100000, guid: c4ffb45add6c54bf7942b000c62c1f8f, type: 2}
+  Spark: {fileID: 2100000, guid: 73f41e397cc345b7b1d6ad618af93074, type: 2}
+  Veil: {fileID: 2100000, guid: 58a6371569ea4b6ea8b1f7931ca81c5d, type: 2}
   Themes: {fileID: 11400000, guid: 4dcf8a1ca08c24f689b03b89e9dd1dc7, type: 2}

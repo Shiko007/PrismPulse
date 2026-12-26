@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using PrismPulse.Audio;
@@ -41,6 +43,8 @@ namespace PrismPulse.App
         private const int TourEnd = 10;
         private int _shardsShown = -1, _shardChapter;
         private int _litShown;
+        private readonly List<Vector3> _splinters = new List<Vector3>(64);
+        private readonly List<Vector4> _splinterLights = new List<Vector4>(64);
         private Rect _view, _viewFrom, _viewTo;
         private float _viewTime = 1;
 
@@ -80,6 +84,9 @@ namespace PrismPulse.App
             _board.MoveRequested += OnMove;
             _board.TargetsChanged += OnTargets;
             _board.CrystalBroke += (n, total) => { _audio.Play(Sfx.Shatter); _haptics.Medium(); };
+            _board.RainbowBurst += () => { _audio.Play(Sfx.Perfect); _haptics.Success(); };
+            _board.BoardBroke += () => { _audio.Play(Sfx.Finale); StartCoroutine(Rumble()); };
+            _monument.LightArrived += () => _haptics.Medium();
             _board.PieceGrabbed += () => _haptics.Light();
             _board.IllegalTap += () => { _audio.Play(Sfx.Blocked); _haptics.Light(); };
             ApplySettings();
@@ -313,6 +320,8 @@ namespace PrismPulse.App
             _board.InputEnabled = false;
 
             int stars = _session.Stars;
+            bool level = _info.Mode == PlayMode.Level;
+            int solvedBefore = level ? _progress.SolvedIn(_info.Level.Chapter) : 0;
             var gain = default(SolveGain);
             switch (_info.Mode)
             {
@@ -324,14 +333,41 @@ namespace PrismPulse.App
 
             var solved = new SolvedInfo { Play = _info, Stars = stars, Gain = gain };
             int visit = _visit;
+            bool finale = level && (gain.FinishedChapter || _info.Level.Number == PlayerProgress.LevelsPerChapter);
             _audio.SetCalm(true);
             _audio.Play(Sfx.Solved);
             _haptics.Success();
             _board.PlaySolved(() =>
             {
-                if (visit == _visit && _ui.Screen == UiScreen.Play) _ui.ShowSolved(solved);
-            });
+                if (visit != _visit || _ui.Screen != UiScreen.Play) return;
+                _splinters.Clear();
+                _splinterLights.Clear();
+                _board.CollectSplinters(_splinters, _splinterLights);
+                _ui.ShowSolved(solved);
+                if (level && (gain.FirstSolve || finale) && !_progress.Settings.ReducedMotion) ShowWin(solvedBefore);
+            }, stars == 3, finale);
         }
+
+        /// <summary>The light of the crystals flies into the sculpture, so every new level visibly builds it.</summary>
+        private void ShowWin(int solvedBefore)
+        {
+            int chapter = _info.Level.Chapter;
+            _monument.ShowWin(chapter, solvedBefore, _progress.SolvedIn(chapter), _view, _splinters, _splinterLights);
+            _shardChapter = chapter;
+            _shardsShown = _progress.ShardsIn(chapter);
+        }
+
+        private IEnumerator Rumble()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                _haptics.Medium();
+                yield return new WaitForSecondsRealtime(0.13f);
+            }
+        }
+
+        /// <summary>How full the next shard is.</summary>
+        private float NextShard(int chapter) => _progress.SolvedIn(chapter) % PlayerProgress.LevelsPerShard / (float)PlayerProgress.LevelsPerShard;
 
         // How many prisms carry light, and how many pieces send out mixed colours. Only used to choose a sound.
         private int LitPrisms()
@@ -390,7 +426,7 @@ namespace PrismPulse.App
             int chapter = _ui.Chapter;
             int lit = _progress.ShardsIn(chapter);
             int fresh = finished ? lit : _shardChapter == chapter && _shardsShown >= 0 ? Mathf.Max(0, lit - _shardsShown) : 0;
-            _monument.Show(chapter, lit, fresh, _ui.MonumentViewport);
+            _monument.Show(chapter, lit, fresh, _ui.MonumentViewport, NextShard(chapter));
             _shardChapter = chapter;
             _shardsShown = lit;
         }
@@ -399,7 +435,10 @@ namespace PrismPulse.App
         {
             if (_session != null) MoveBoard(_ui.BoardViewport);
             if (_ui.Screen == UiScreen.Home || _ui.Screen == UiScreen.ChapterFinished)
-                _monument.Show(_shardChapter > 0 ? _shardChapter : _progress.CurrentChapter, Mathf.Max(0, _shardsShown), 0, _ui.MonumentViewport);
+            {
+                int chapter = _shardChapter > 0 ? _shardChapter : _progress.CurrentChapter;
+                _monument.Show(chapter, Mathf.Max(0, _shardsShown), 0, _ui.MonumentViewport, NextShard(chapter));
+            }
         }
 
         // Glides to make room for the solved sheet. Anything else, such as a rotated phone, is followed at once.
@@ -409,7 +448,9 @@ namespace PrismPulse.App
             _viewFrom = _view;
             _viewTo = to;
             _viewTime = glide ? 0 : 1;
-            if (!glide) _board.SetViewport(_view = to);
+            if (glide) return;
+            _board.SetViewport(_view = to);
+            if (_ui.Screen == UiScreen.Solved) _monument.Place(_view);
         }
 
         private void GlideBoard()
@@ -419,6 +460,7 @@ namespace PrismPulse.App
             float t = 1 - Mathf.Pow(1 - _viewTime, 3);
             _view = new Rect(Vector2.Lerp(_viewFrom.position, _viewTo.position, t), Vector2.Lerp(_viewFrom.size, _viewTo.size, t));
             _board.SetViewport(_view);
+            _monument.Place(_view);
         }
 
         private void OnUiSound(UiSound sound)

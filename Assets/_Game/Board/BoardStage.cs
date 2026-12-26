@@ -24,6 +24,8 @@ namespace PrismPulse.Board
         public Camera Camera => _camera;
         /// <summary>Seconds since the stage started. All light effects are timed on this clock.</summary>
         public float Clock { get; private set; }
+        /// <summary>How fast the board's time runs: 1, or less for slow motion.</summary>
+        internal float Rate { get; set; } = 1;
         public ChapterTheme Theme => _now;
         internal int ThemeVersion { get; private set; }
 
@@ -34,6 +36,7 @@ namespace PrismPulse.Board
 
         internal void Tick(float dt)
         {
+            dt *= Rate;
             Clock += dt;
             Shader.SetGlobalFloat(TimeId, Clock);
             if (_blend >= 1) return;

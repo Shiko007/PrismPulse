@@ -33,6 +33,8 @@ namespace PrismPulse.Board
         private float _angle, _angleFrom, _angleTo, _turn = 1;
         private float _shake = 1, _pop = 1, _popDelay, _hopWave = 1, _hopDelay;
         private bool _held, _pressed;
+        private float _blown;        // 0 stands, 1 gone: the finale of a chapter
+        private Vector3 _blownAxis;
         private float _lift, _press;
         private Vector4 _inner, _innerTo, _emit, _emitTo;
         private bool _lightMoving;
@@ -87,6 +89,7 @@ namespace PrismPulse.Board
             _angle = _angleFrom = _angleTo = Rotation * 90;
             _lift = _press = 0;
             _held = _pressed = false;
+            _blown = 0;
             Shown = LightColor.None;
             Mood = Kind == PieceKind.Target ? Mood.Wanting : Mood.Calm;
             _glass.SetVector(TintId, GlassTint());
@@ -190,9 +193,11 @@ namespace PrismPulse.Board
                 moving = true;
             }
             if (_lightMoving) TickLight(dt);
+            var rotation = Quaternion.Euler(0, _angle, 0);
+            if (_blown > 0) Blast.Pose(_blown, _blownAxis, ref p, ref rotation, ref scale);
 
             _transform.localPosition = p;
-            _transform.localRotation = Quaternion.Euler(0, _angle, 0);
+            _transform.localRotation = rotation;
             _transform.localScale = new Vector3(scale, scale, scale);
             return Moving = moving;
         }
@@ -218,8 +223,11 @@ namespace PrismPulse.Board
             _glass.SetFloat(GoneId, 1);
         }
 
+        public void Blow(float t, Vector3 axis) { _blown = t; _blownAxis = axis; }
+
         public void Mend()
         {
+            _blown = 0;
             if (Kind != PieceKind.Target) return;
             Broken = false;
             _glass.SetFloat(GoneId, 0);

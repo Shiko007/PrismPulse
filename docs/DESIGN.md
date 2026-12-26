@@ -111,7 +111,10 @@ public sealed class BoardView : MonoBehaviour {
   public void Apply(Move move, bool undone);                  // after the session changed: animate the piece and the light
   public void Rebuild();                                      // after a restart
   public void ShowHint(Move move); public void ClearHint();
-  public void PlaySolved(Action finished);                    // wave of light, then the glass of every crystal breaks; about 1.2 to 1.5 s
+  public void PlaySolved(Action finished, bool perfect, bool finale);
+      // wave of light, then the glass of every crystal breaks, the last one in slow motion; about 2 s
+      // perfect (solved at par): the last one bursts in all colours; finale (level 36): the whole board breaks into light
+      // after a first solve the splinters fly into the chapter's sculpture (MonumentView.ShowWin). None of this with reduced motion
   public void SetViewport(Rect normalized);                   // free screen area between the HUD bars; camera fits the board there
   public void Hide(); }
 public sealed class MonumentView : MonoBehaviour { public void Show(int chapter, int litShards, int newlyLit, Rect normalizedViewport); public void Hide(); }

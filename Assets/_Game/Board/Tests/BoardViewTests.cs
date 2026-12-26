@@ -209,7 +209,7 @@ namespace PrismPulse.Board.Tests
                 _view.PlaySolved(() => brokenAtEnd = order.Count);
                 Step(0.2f);
                 Assert.AreEqual(0, order.Count, "the light swells first");
-                Step(1.6f);
+                Step(2.3f);
                 Assert.AreEqual(count, brokenAtEnd, "the end must wait for the last crystal");
                 for (int i = 0; i < count; i++) Assert.AreEqual(i + 1, order[i]);
                 Step(2);
@@ -239,6 +239,115 @@ namespace PrismPulse.Board.Tests
             Step(3);
             Assert.AreEqual(1, broke);
             Assert.AreEqual(0, Splinters());
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TimeSlowsOnlyForTheLastCrystal()
+        {
+            Show(Rows(3));
+            var stage = _view._stage;
+            float slowest = 1, atFirst = 0, atLast = 0;
+            _view.CrystalBroke += (n, total) => { if (n == 1) atFirst = stage.Rate; if (n == total) atLast = stage.Rate; };
+            _view.PlaySolved(null);
+            for (int i = 0; i < 200; i++) { Step(1 / 60f); slowest = Mathf.Min(slowest, stage.Rate); }
+            Assert.Greater(atFirst, 0.6f);
+            Assert.Less(atLast, 0.4f);
+            Assert.Greater(slowest, 0.3f, "slow, never stopped");
+            Assert.AreEqual(1, stage.Rate);
+            Show(Rows(1));
+            _view.PlaySolved(null);
+            while (stage.Rate > 0.5f) Step(1 / 60f);
+            _view.Rebuild();
+            Assert.AreEqual(1, stage.Rate, "a restart runs at full speed");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator PerfectSolveBurstsInAllColours()
+        {
+            Show(Rows(2));
+            int rainbows = 0, most = 0, finished = 0;
+            _view.RainbowBurst += () => rainbows++;
+            _view.PlaySolved(() => finished++);
+            Step(4);
+            Assert.AreEqual(0, rainbows);
+            _view.Rebuild();
+            _view.PlaySolved(() => finished++, true);
+            for (int i = 0; i < 300; i++) { Step(1 / 60f); most = Mathf.Max(most, Splinters()); }
+            Assert.AreEqual(1, rainbows);
+            Assert.AreEqual(8, most, "two crystals and six colours");
+            Assert.AreEqual(2, finished);
+            Assert.AreEqual(0, Splinters());
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FinaleBreaksTheWholeBoardAndRestartBringsItBack()
+        {
+            Show(Rows(3));
+            var before = Parts();
+            int broke = 0;
+            bool gone = false;
+            _view.BoardBroke += () => broke++;
+            _view.PlaySolved(() => gone = Parts().TrueForAll(p => p.scale.x < 0.01f), true, true);
+            Step(6);
+            Assert.AreEqual(1, broke);
+            Assert.IsTrue(gone, "nothing is left when the result comes");
+            Assert.AreEqual(0, Splinters());
+            _session.Restart();
+            _view.Rebuild();
+            Step(2);
+            Same(before, Parts());
+
+            _view.PlaySolved(null, false, true);
+            Step(2.2f);
+            _view.Show(_session, 2); // leaving in the middle
+            Step(2);
+            Same(before, Parts());
+            yield return null;
+        }
+
+        private List<(Vector3 at, Quaternion turn, Vector3 scale)> Parts()
+        {
+            var parts = new List<(Vector3, Quaternion, Vector3)>();
+            foreach (Transform t in _view.transform.Find("Board content"))
+                if (t.gameObject.activeSelf && t.name != "Shatter") parts.Add((t.localPosition, t.localRotation, t.localScale));
+            return parts;
+        }
+
+        private static void Same(List<(Vector3 at, Quaternion turn, Vector3 scale)> a, List<(Vector3 at, Quaternion turn, Vector3 scale)> b)
+        {
+            Assert.AreEqual(a.Count, b.Count);
+            foreach (var p in a)
+                Assert.IsTrue(b.Exists(q => Vector3.Distance(p.at, q.at) < 0.01f && Quaternion.Angle(p.turn, q.turn) < 1 && Vector3.Distance(p.scale, q.scale) < 0.01f), $"a part at {p.at} is missing");
+        }
+
+        [UnityTest]
+        public IEnumerator SplintersFlyIntoTheSculpture()
+        {
+            var monument = _view._stage.GetComponentInChildren<MonumentView>(true);
+            Show(Rows(2));
+            var at = new List<Vector3>();
+            var light = new List<Vector4>();
+            _view.PlaySolved(() => _view.CollectSplinters(at, light));
+            Step(2.5f);
+            Assert.Greater(at.Count, 8);
+            Assert.AreEqual(at.Count, light.Count);
+            int arrived = 0;
+            monument.LightArrived += () => arrived++;
+            var view = new Rect(0.05f, 0.4f, 0.9f, 0.5f);
+            foreach (int solved in new[] { 1, 3, 36 })
+            {
+                arrived = 0;
+                monument.ShowWin(1, solved - 1, solved, view, at, light);
+                for (int i = 0; i < 180; i++) monument.Tick(1 / 60f);
+                Assert.AreEqual(1, arrived);
+            }
+            monument.ShowWin(1, 1, 1, view, new List<Vector3>(), new List<Vector4>()); // no glass left is fine
+            monument.Tick(1);
+            monument.Hide();
+            foreach (var renderer in monument.GetComponentsInChildren<MeshRenderer>(false)) Assert.Fail(renderer.name + " is still seen");
             yield return null;
         }
 

@@ -8,6 +8,6 @@ namespace PrismPulse.Audio
         TargetLit, TargetLost, Solved,
         ShardLit, StoryCard, Hint,
         UiTap, UiBack, ChapterDone,
-        Shatter
+        Shatter, Perfect, Finale
     }
 }

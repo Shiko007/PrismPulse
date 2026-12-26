@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using PrismPulse.Core.Board;
 using PrismPulse.Core.Light;
@@ -51,6 +52,24 @@ namespace PrismPulse.Board.Editor
                 Shot("solved-wave", Phone, Bars, 9, Optics(), s => { Run(2); _view.PlaySolved(null); Run(0.5f); });
                 foreach (float t in new[] { 0.3f, 0.45f, 0.6f, 0.85f, 1.2f, 2.2f })
                     Shot($"break-{t * 100:000}", Phone, Bars, 1, Solved(LevelCodec.ReadAll(Resources.Load<TextAsset>("Levels/chapter01").text)[21]), s => { Run(2); _view.PlaySolved(null); Run(t); });
+                var glass = Solved(LevelCodec.ReadAll(Resources.Load<TextAsset>("Levels/chapter01").text)[21]);
+                foreach (float t in new[] { 0.8f, 0.95f, 1.05f, 1.2f, 1.5f, 1.9f })
+                    Shot($"perfect-{t * 100:000}", Phone, Bars, 1, glass, s => { Run(2); _view.PlaySolved(null, true); Run(t); });
+                foreach (float t in new[] { 1.3f, 1.5f, 1.7f, 2.0f, 2.3f, 2.7f })
+                    Shot($"finale-{t * 100:000}", Phone, Bars, 5, Solved(LevelCodec.ReadAll(Resources.Load<TextAsset>("Levels/chapter05").text)[35]), s => { Run(2); _view.PlaySolved(null, true, true); Run(t); });
+                foreach (float t in new[] { 0.05f, 0.3f, 0.5f, 0.75f, 0.95f, 2f })
+                    Shot($"win-{t * 100:000}", Phone, Bars, 1, glass, s =>
+                    {
+                        Run(2);
+                        bool done = false;
+                        _view.PlaySolved(() => done = true);
+                        for (int i = 0; i < 400 && !done; i++) Run(1 / 60f);
+                        var at = new List<Vector3>();
+                        var light = new List<Vector4>();
+                        _view.CollectSplinters(at, light);
+                        _monument.ShowWin(1, 10, 11, new Rect(0.05f, 0.45f, 0.9f, 0.45f), at, light);
+                        Run(t);
+                    });
                 for (int c = 1; c <= 10; c++)
                 {
                     var levels = LevelCodec.ReadAll(Resources.Load<TextAsset>($"Levels/chapter{c:00}").text);

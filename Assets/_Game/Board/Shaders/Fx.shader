@@ -127,11 +127,11 @@ Shader "PrismPulse/Fx"
                 {
                     float t = saturate(age / 0.75), e = 1 - (1 - t) * (1 - t) * (1 - t);
                     float ringD = r - 0.15 - 0.72 * e;
-                    half ring = exp(-ringD * ringD * lerp(300, 900, t));
+                    half ring = exp(-ringD * ringD * lerp(300, 900, t)) * lerp(1, saturate(t * 3), i.b.y);
                     float ang = atan2(p.y, p.x) * 5 / 3.14159;
                     float ray = abs(frac(ang + 0.5) - 0.5) * r * 4;
                     half rays = exp(-ray * ray * 160) * smoothstep(e * 0.45, e * 0.7, r) * (1 - smoothstep(e * 0.75, e * 0.95, r));
-                    half fl = exp(-r * r * 14) * (1 - t) * 1.6h;
+                    half fl = exp(-r * r * 14) * (1 - t) * 1.6h * (1 - i.b.y); // i.b.y 1: only the ring
                     half fade = (1 - t) * (1 - t) * saturate((1 - r) * 6);
                     return half4((c * ring + (c + 0.2h) * rays * 1.4h + (c + 0.3h) * fl) * fade * power, 0);
                 }

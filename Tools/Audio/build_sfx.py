@@ -205,6 +205,23 @@ def main():
             s.tick(at, .03 * (1 - at), 2500, 6500, .006)
         s.room(.25, .9).save(f'Shatter_{i + 1}', -21.5)
 
+    # Perfect: the last crystal in all colours. Six glasses up the chord, one for each ring, then falling glitter.
+    s = Sound(2.4, 190)
+    for i, note in enumerate(('D5', 'F#5', 'A5', 'D6', 'F#6', 'A6')):
+        s.glass(note, .07 * i, .55 - .05 * i, 1.3, .7, .003)
+    s.shimmer(HIGH, 1.3, .30, .11, 34, False).room(.45, 1.6).save('Perfect_1', -20.5)
+
+    # Finale: the whole board breaks into light. A soft low bloom, a wave of glass running outwards, a chord that stays.
+    s = Sound(4.2, 191).thud(73.4, 0, .9, .9).thud(110, .05, .5, .7).breath(1.5, 0, .10, 400, 2600, .35)
+    for k in range(64):
+        at = 1.5 * (k + s.rng.random()) / 64
+        note = N(HIGH[int(s.rng.integers(0, 6))]) * (.5 if s.rng.random() < .4 else 1)
+        s.glass(note, at, .22 * (1 - .45 * at) * s.rng.uniform(.4, 1), s.rng.uniform(.15, .45), 1.1, .001)
+        s.tick(at, .025 * (1 - at / 2), 1800, 5500, .006)
+    for i, note in enumerate(('D4', 'A4', 'D5', 'F#5', 'A5', 'D6')):
+        s.glass(note, .55 + .13 * i, .42, 2.6, .35, .02)
+    s.shimmer(HIGH, 1.8, 1.0, .07, 36).room(.5, 2.2).save('Finale_1', -19.0)
+
 
 if __name__ == '__main__':
     main()

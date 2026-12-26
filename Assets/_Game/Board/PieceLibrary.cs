@@ -27,7 +27,7 @@ namespace PrismPulse.Board
 
         [Header("Stage")]
         public Material Slate;
-        public Material Rim, SocketGlow, MountGlow, Beam, Fx, Ghost;
+        public Material Rim, SocketGlow, MountGlow, Beam, Fx, Ghost, Spark, Veil;
         public ThemeLibrary Themes;
 
         public GameObject Piece(PieceKind kind)

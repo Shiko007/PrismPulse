@@ -23,7 +23,7 @@ namespace PrismPulse.Audio.Editor
             (Sfx.TargetLit, 0.80f, 0f, 0f, 5), (Sfx.TargetLost, 0.65f, 0f, 0.18f, 1), (Sfx.Solved, 0.85f, 0f, 0.5f, 1),
             (Sfx.ShardLit, 0.90f, 0f, 0.10f, 3), (Sfx.StoryCard, 0.90f, 0f, 0.30f, 1), (Sfx.Hint, 0.85f, 0f, 0.30f, 1),
             (Sfx.UiTap, 0.70f, 8f, 0.04f, 2), (Sfx.UiBack, 0.70f, 8f, 0.04f, 2), (Sfx.ChapterDone, 0.85f, 0f, 1f, 1),
-            (Sfx.Shatter, 0.75f, 0f, 0.05f, 4),
+            (Sfx.Shatter, 0.75f, 0f, 0.05f, 4), (Sfx.Perfect, 0.80f, 0f, 0.5f, 1), (Sfx.Finale, 0.90f, 0f, 1f, 1),
         };
 
         [MenuItem("Prism Pulse/Audio/Set up clips and library")]

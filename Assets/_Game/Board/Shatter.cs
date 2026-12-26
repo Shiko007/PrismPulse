@@ -94,7 +94,7 @@ namespace PrismPulse.Board
             _shape = shape.ToArray();
         }
 
-        public void Break(Vector3 ground, Vector4 tint, Vector4 light, int seed)
+        public void Break(Vector3 ground, Vector4 tint, Vector4 light, int seed, float force = 1)
         {
             var random = new System.Random(seed);
             float Between(float a, float b) => a + (b - a) * (float)random.NextDouble();
@@ -102,7 +102,7 @@ namespace PrismPulse.Board
             {
                 var out_ = _centre[i] - new Vector3(0, 0.30f, 0);
                 out_ = (out_.normalized + new Vector3(Between(-0.35f, 0.35f), Between(-0.1f, 0.35f), Between(-0.35f, 0.35f))).normalized;
-                float speed = Between(1.1f, 2.7f);
+                float speed = Between(1.1f, 2.7f) * force;
                 _splinters[i] = new Splinter
                 {
                     At = ground + _centre[i],
@@ -154,6 +154,13 @@ namespace PrismPulse.Board
             _mesh.SetNormals(_normals);
             _glass.SetVector(InnerId, _light * Mathf.Lerp(1, 0.25f, _age / Life));
             return true;
+        }
+
+        /// <summary>Where some of the splinters are now, and their light.</summary>
+        public void Collect(List<Vector3> at, List<Vector4> light, int step)
+        {
+            if (!Active) return;
+            for (int i = 0; i < _splinters.Length; i += step) { at.Add(_splinters[i].At); light.Add(_light); }
         }
 
         private void Face(ref int v, Vector3 a, Vector3 b, Vector3 c)
