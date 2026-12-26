@@ -34,7 +34,7 @@ namespace PrismPulse.LevelForge
                 if (lesson) continue;
                 Check(!r.Rating.FollowerSolves, "the beam follower solves it");
                 Check(l.Par >= 4, "par below 4");
-                Check(r.Passes >= 5, "guessed too quickly");
+                Check(r.Passes >= 8, "guessed too quickly");
                 Check(Math.Abs(l.Difficulty - r.Rating.Difficulty) < 0.06f, "stored difficulty is out of date");
             }
 

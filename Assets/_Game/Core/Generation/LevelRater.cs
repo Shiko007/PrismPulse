@@ -13,7 +13,7 @@ namespace PrismPulse.Core.Generation
         public bool Complete;
         /// <summary>Different ways to light everything, counting only pieces that do useful work.</summary>
         public int Solutions;
-        /// <summary>Fewest moves among them (LevelSolver gives the same number).</summary>
+        /// <summary>Fewest moves among them. LevelSolver may beat it by a move when equal carried pieces are interchangeable.</summary>
         public int Par;
         /// <summary>Positions a careful player who drops hopeless lines would still have to look at.</summary>
         public int Positions;

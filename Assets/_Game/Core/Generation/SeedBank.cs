@@ -11,6 +11,7 @@ namespace PrismPulse.Core.Generation
         // Three numbers each: theme * 1000 + wanted difficulty, seed, reached difficulty * 10.
         public static int Count => Data.Length / 3;
         public static int Theme(int recipe) => Data[recipe * 3] / 1000;
+        public static int Want(int recipe) => Data[recipe * 3] % 1000;
         public static ulong Seed(int recipe) => (ulong)Data[recipe * 3 + 1];
         public static int Reached(int recipe) => Data[recipe * 3 + 2];
 

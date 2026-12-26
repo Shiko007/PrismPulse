@@ -19,7 +19,7 @@ namespace PrismPulse.LevelForge
                 case "tune": Tune(int.Parse(args[1]), int.Parse(args[2]), args.Length > 3 ? int.Parse(args[3]) : 24); return 0;
                 case "quick": Quick(int.Parse(args[1])); return 0;
                 case "hints": Hints(args[1]); return 0;
-                case "bank": Bank.Make(args[1], int.Parse(args[2]), int.Parse(args[3])); return 0;
+                case "bank": Bank.Make(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 && args[4] == "hard"); return 0;
                 case "verify": return Verify.Run(args[1]);
                 case "stats": Report.PrintCsv(args[1]); return 0;
                 case "dump": Dump.Print(args[1], l => args.Length < 3 || args.Skip(2).Contains(l.Number.ToString())); return 0;
@@ -27,7 +27,7 @@ namespace PrismPulse.LevelForge
 @"pool FOLDER CHAPTER PER_LEVEL ROUND THREADS   make candidates (appends to FOLDER/poolNN.txt)
 pick FOLDER OUTPUT                            choose 36 per chapter into OUTPUT/chapterNN.txt
 verify LEVELS                                 check all levels, print the table for docs/LEVELS.md
-bank FILE TRIES THREADS                       find seeds for daily and endless, write SeedBankData.cs
+bank FILE TRIES THREADS [hard]                  find seeds for daily and endless, write SeedBankData.cs
 stats LEVELS                                  one csv line per level
 dump FILE [numbers]                           light paths for draw.py
 hints LEVELS | quick COUNT | bench THEME DIFFICULTY COUNT | tune STEPS WORK [COUNT]   measurements"); return 0;

@@ -24,11 +24,11 @@ namespace PrismPulse.Core.Generation
             var real = SeedBank.Spec(recipe);
             real.Id = spec.Id; real.Number = spec.Number; real.Tag = spec.Tag;
             var level = new Workshop(real, SeedBank.Seed(recipe)).Run() ?? Fallback(spec, seed);
-            return pick >> 63 == 0 ? level : HalfTurn(level);
+            return pick >> 63 == 0 ? level : HalfTurn(level, real.RateLimit * 4);
         }
 
         // The same puzzle seen from the other side of the table. Every optic works the same way after a half turn.
-        private static LevelData HalfTurn(LevelData level)
+        private static LevelData HalfTurn(LevelData level, int rateLimit)
         {
             var from = level.Start;
             var to = new BoardState(from.Width, from.Height);
@@ -39,6 +39,10 @@ namespace PrismPulse.Core.Generation
                 to.Sockets[last - i] = from.Sockets[i];
                 if (!from.Cells[i].IsEmpty) to.Turn(last - i, 2);
             }
+            // The simulated players take lamps in reading order, so they get to judge it afresh.
+            var rating = new LevelRater().Rate(to, rateLimit);
+            if (!rating.Complete || rating.FollowerSolves) return level;
+            level.Difficulty = rating.Difficulty;
             for (int m = 0; m < level.Solution.Length; m++)
             {
                 var move = level.Solution[m];
@@ -179,7 +183,7 @@ namespace PrismPulse.Core.Generation
         private LevelData Finish(Draft d)
         {
             var solution = _solver.Solve(d.Start, 400000);
-            if (solution == null || solution.Length < 1) return null;
+            if (solution == null || solution.Length < Math.Min(4, _spec.MinPar)) return null;
             Rating = d.Rating;
             Fit = d.Score; Terms = d.Terms;
             return new LevelData

@@ -125,7 +125,7 @@ namespace PrismPulse.LevelForge
 
         private sealed class Candidate
         {
-            public int Quality, Layout, Symmetry, Passes, Tapper, Lamps, Targets;
+            public int Quality, Layout, Symmetry, Passes, Tapper, Solutions, Lamps, Targets;
             public LevelData Level;
             public string Shape;
             public string[] Pictures;
@@ -137,8 +137,8 @@ namespace PrismPulse.LevelForge
             for (int c = 1; c <= 10; c++)
             {
                 if (!File.Exists(PoolFile(pool, c))) continue;
-                var all = File.ReadAllLines(PoolFile(pool, c)).Select(Parse)
-                    .Where(x => x.Level.Par >= 4 && x.Passes >= 5 && x.Tapper <= 60).ToList();
+                var all = File.ReadAllLines(PoolFile(pool, c)).AsParallel().AsOrdered().WithDegreeOfParallelism(7).Select(Parse)
+                    .Where(x => x.Level.Par >= 4 && x.Passes >= 10 && x.Tapper <= 50 && x.Solutions <= 3).ToList();
                 var levels = Teaching.For(c);
                 var mine = new List<Candidate>();
                 for (int n = levels.Count + 1; n <= 36; n++)
@@ -208,6 +208,7 @@ namespace PrismPulse.LevelForge
             x.Lamps = b.Cells.Count(k => k.Kind == PieceKind.Source);
             x.Targets = b.Cells.Count(k => k.Kind == PieceKind.Target);
             x.Pictures = Pictures(b);
+            x.Solutions = new LevelRater().Rate(b, 400000).Solutions;
             return x;
         }
 

@@ -90,7 +90,8 @@ namespace PrismPulse.Core.Generation
             int difficulty = Math.Min(28 + wave * 3 + place * 2 - (place == 5 ? 6 : 0), 62 - (place == 5 ? 6 : 0));
             int theme = 2 + (step < 9 ? step : (step + step / 9 * 2) % 9);
             var spec = Quick(ForTheme(theme, difficulty, new Rng(Rng.Hash((ulong)step + 77))));
-            spec.Recipes = SeedBank.Find(theme, difficulty - 4, difficulty + 4);
+            for (int slack = 3; slack <= 24 && (spec.Recipes == null || spec.Recipes.Length < 20); slack += 3)
+                spec.Recipes = SeedBank.Find(theme, difficulty - slack, difficulty + Math.Min(slack, 6));
             spec.Id = "endless-" + step.ToString(CultureInfo.InvariantCulture);
             spec.Number = step + 1;
             spec.Tag = "endless";
