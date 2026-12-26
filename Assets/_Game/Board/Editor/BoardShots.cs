@@ -27,6 +27,7 @@ namespace PrismPulse.Board.Editor
             _folder = Environment.GetEnvironmentVariable("BOARD_SHOTS_DIR") ?? "Temp/BoardShots";
             _only = Environment.GetEnvironmentVariable("BOARD_SHOTS");
             Directory.CreateDirectory(_folder);
+            ShaderUtil.allowAsyncCompilation = false; // otherwise the first shot misses what is still compiling
             QualitySettings.SetQualityLevel(0);
             var pipeline = (UniversalRenderPipelineAsset)QualitySettings.renderPipeline;
             int msaa = pipeline.msaaSampleCount;
@@ -49,6 +50,7 @@ namespace PrismPulse.Board.Editor
                 Shot("solved-wave", Phone, Bars, 9, Optics(), s => { Run(2); _view.PlaySolved(null); Run(0.5f); });
                 Monument("monument-phone", Phone, new Rect(0.05f, 0.35f, 0.9f, 0.5f), 10, 7, 3, 1.35f);
                 Monument("monument-wide", Wide, new Rect(0.0f, 0.05f, 0.5f, 0.9f), 6, 12, 0, 2);
+                for (int c = 1; c <= 10; c++) Monument($"sculpture-{c:00}", new Vector2Int(590, 1278), new Rect(0.05f, 0.3f, 0.9f, 0.5f), c, 8, 0, 2);
                 for (int c = 1; c <= 10; c++)
                     Shot($"theme-{c:00}", new Vector2Int(590, 1278), Bars, c, Optics(), s => Run(2));
             }

@@ -22,7 +22,7 @@ namespace PrismPulse.Board.Editor
         [MenuItem("Prism Pulse/Build Board Assets")]
         public static void Build()
         {
-            foreach (var folder in new[] { "Materials", "Prefabs", "Prefabs/Pieces", "Prefabs/Mounts", "Prefabs/Ground", "Prefabs/Monuments", "Placeholder", "Rendering", "Data" })
+            foreach (var folder in new[] { "Materials", "Prefabs", "Prefabs/Pieces", "Prefabs/Mounts", "Prefabs/Ground", "Prefabs/Monuments", "Rendering", "Data" })
                 Folder($"{Root}/{folder}");
 
             var library = Asset<PieceLibrary>($"{Root}/Data/PieceLibrary.asset");
@@ -36,7 +36,7 @@ namespace PrismPulse.Board.Editor
             foreach (var kind in kinds)
             {
                 if (kind == PieceKind.Empty) continue;
-                var parts = Parts($"{Models}/Pieces/{kind}.fbx", () => PlaceholderMeshes.Piece(kind), kind.ToString());
+                var parts = Parts($"{Models}/Pieces/{kind}.fbx");
                 entries.Add(new PieceLibrary.Entry { Kind = kind, Prefab = Prefab(library, "Pieces", kind.ToString(), parts, Slots.Piece) });
             }
             library.Pieces = entries.ToArray();
@@ -52,7 +52,7 @@ namespace PrismPulse.Board.Editor
             for (int i = 0; i < 10; i++)
             {
                 string name = $"Monument{i + 1:00}";
-                library.Monuments[i] = Prefab(library, "Monuments", name, MonumentParts($"{Models}/Monuments/{name}.fbx"), Slots.Monument);
+                library.Monuments[i] = Prefab(library, "Monuments", name, Parts($"{Models}/Monuments/{name}.fbx"), Slots.Monument);
             }
             EditorUtility.SetDirty(library);
             Rig(library, Profile());
@@ -65,14 +65,16 @@ namespace PrismPulse.Board.Editor
         private static void Materials(PieceLibrary l)
         {
             l.Frame = Mat("Frame", "Frame", ("_Base", new Vector4(0.050f, 0.056f, 0.082f, 1)), ("_Reflect", 0.85f), ("_Catch", 0.9f));
-            l.Mirror = Mat("Mirror", "Frame", ("_Base", new Vector4(0.42f, 0.47f, 0.56f, 1)), ("_Reflect", 1.1f), ("_Catch", 0.8f));
+            l.Mirror = Mat("Mirror", "Frame", ("_Base", new Vector4(0.42f, 0.47f, 0.56f, 1)), ("_Reflect", 0.9f), ("_Catch", 0.6f), ("_Silver", 0.42f));
             l.Rim = Mat("Rim", "Frame", ("_Base", new Vector4(0.03f, 0.035f, 0.06f, 1)), ("_Reflect", 0.7f), ("_Catch", 0.8f));
             l.Stone = Mat("Stone", "Slate", ("_Base", new Vector4(0.055f, 0.058f, 0.080f, 1)), ("_Checker", 0f), ("_Receive", 0.8f));
             l.Slate = Mat("Slate", "Slate", ("_Base", new Vector4(0.02f, 0.024f, 0.045f, 1)), ("_Checker", 0.09f), ("_Receive", 1f));
             l.Glass = Mat("Glass", "Glass", ("_Tint", new Vector4(0.55f, 0.72f, 1f, 0.16f)));
             l.Glow = Mat("Glow", "Glow", ("_Color", new Vector4(0.02f, 0.024f, 0.04f, 1)));
             l.SocketGlow = Mat("SocketGlow", "Glow", ("_Color", new Vector4(0.10f, 0.14f, 0.24f, 1)));
+            l.MountGlow = Mat("MountGlow", "Glow", ("_Color", new Vector4(0.24f, 0.29f, 0.40f, 1)));
             l.Shard = Mat("Shard", "Shard");
+            l.ShardCore = Mat("ShardCore", "ShardCore");
             l.Beam = Mat("Beam", "Beam", ("_Speed", BeamLayer.Speed));
             l.Fx = Mat("Fx", "Fx");
             l.Ghost = Mat("Ghost", "Ghost");
@@ -124,7 +126,7 @@ namespace PrismPulse.Board.Editor
 
         // ---------------------------------------------------------------- models
 
-        private enum Slots { Piece, Tile, Socket, Rim, Monument }
+        private enum Slots { Piece, Mount, Tile, Socket, Rim, Monument }
 
         private struct Part
         {
@@ -136,37 +138,16 @@ namespace PrismPulse.Board.Editor
         }
 
         private static GameObject Mount(PieceLibrary l, string name) =>
-            Prefab(l, "Mounts", name, Parts($"{Models}/Mounts/{name}.fbx", () => PlaceholderMeshes.Mount(name), name), Slots.Piece);
+            Prefab(l, "Mounts", name, Parts($"{Models}/Mounts/{name}.fbx"), Slots.Mount);
 
         private static GameObject Ground(PieceLibrary l, string name, Slots slots) =>
-            Prefab(l, "Ground", name, Parts($"{Models}/Board/{name}.fbx", () => PlaceholderMeshes.Board(name), name), slots);
+            Prefab(l, "Ground", name, Parts($"{Models}/Board/{name}.fbx"), slots);
 
-        private static List<Part> Parts(string fbx, Func<PlaceholderMeshes.Shape> fallback, string name)
-        {
-            var parts = FromModel(fbx);
-            if (parts.Count > 0) return parts;
-            parts.Add(Placeholder(fallback(), name));
-            return parts;
-        }
-
-        private static List<Part> MonumentParts(string fbx)
-        {
-            var parts = FromModel(fbx);
-            if (parts.Count > 0) return parts;
-            for (int i = 0; i <= 12; i++) parts.Add(Placeholder(PlaceholderMeshes.MonumentPart(i), i == 0 ? "Base" : $"Shard_{i:00}"));
-            return parts;
-        }
-
-        private static Part Placeholder(PlaceholderMeshes.Shape shape, string name) => new Part
-        {
-            Name = name, Mesh = PlaceholderMeshes.Save(shape, name, $"{Root}/Placeholder"), Slots = shape.Slots, Scale = Vector3.one, Rotation = Quaternion.identity
-        };
-
-        private static List<Part> FromModel(string fbx)
+        private static List<Part> Parts(string fbx)
         {
             var parts = new List<Part>();
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
-            if (model == null) return parts;
+            if (model == null) throw new FileNotFoundException("Missing model", fbx);
             foreach (var filter in model.GetComponentsInChildren<MeshFilter>())
             {
                 var m = model.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
@@ -204,7 +185,9 @@ namespace PrismPulse.Board.Editor
             if (slots == Slots.Rim) return l.Rim;
             if (slots == Slots.Socket && slot == "Glow") return l.SocketGlow;
             if (slots == Slots.Socket && slot == "Stone") return l.Slate;
-            if (slots == Slots.Monument && (slot == "Glass" || slot == "Glow")) return l.Shard;
+            if (slots == Slots.Mount && slot == "Glow") return l.MountGlow;
+            if (slots == Slots.Monument && slot == "Glass") return l.Shard;
+            if (slots == Slots.Monument && slot == "Glow") return l.ShardCore;
             switch (slot)
             {
                 case "Glass": return l.Glass;

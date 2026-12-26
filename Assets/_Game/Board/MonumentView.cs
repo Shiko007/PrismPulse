@@ -3,7 +3,7 @@ using UnityEngine;
 namespace PrismPulse.Board
 {
     /// <summary>
-    /// The chapter sculpture on a slow turntable. It stands close in front of the stage camera inside the given part
+    /// The chapter sculpture, slowly swaying on its turntable. It stands close in front of the stage camera inside the given part
     /// of the screen, so it works over any board, or none, and behind the UI.
     /// </summary>
     public sealed class MonumentView : MonoBehaviour
@@ -12,15 +12,15 @@ namespace PrismPulse.Board
         [SerializeField] internal PieceLibrary _library;
 
         private const int ShardCount = 12;
-        private const float Distance = 5, ModelHeight = 2.05f, ModelWidth = 1.7f, FirstIgnite = 0.35f, IgniteStep = 0.45f, IgniteTime = 0.7f;
-        private static readonly int LitId = Shader.PropertyToID("_Lit"), LowId = Shader.PropertyToID("_ColorA"), HighId = Shader.PropertyToID("_ColorB");
+        private const float Distance = 5, Swing = 38, FirstIgnite = 0.35f, IgniteStep = 0.45f, IgniteTime = 0.7f;
+        private static readonly int LitId = Shader.PropertyToID("_Lit"), ColorId = Shader.PropertyToID("_Color");
 
-        private readonly Material[] _shards = new Material[ShardCount];
+        private readonly Material[] _shards = new Material[ShardCount], _cores = new Material[ShardCount];
         private readonly float[] _igniteAt = new float[ShardCount];
         private Transform _model;
         private int _chapter = -1;
         private Rect _viewport;
-        private float _angle, _age;
+        private float _swing, _age, _height, _width;
         private bool _shown, _igniting;
 
         public bool ReducedMotion { get; set; }
@@ -59,19 +59,29 @@ namespace PrismPulse.Board
             var theme = _library.Themes.For(chapter);
             for (int i = 0; i < ShardCount; i++)
             {
-                if (_shards[i] == null) _shards[i] = new Material(_library.Shard) { hideFlags = HideFlags.HideAndDontSave };
-                float t = i / (ShardCount - 1f);
-                _shards[i].SetVector(LowId, Palette.Linear(Color.Lerp(theme.MonumentLow, theme.MonumentHigh, t * 0.6f)));
-                _shards[i].SetVector(HighId, Palette.Linear(Color.Lerp(theme.MonumentLow, theme.MonumentHigh, 0.4f + t * 0.6f)));
+                if (_shards[i] == null)
+                {
+                    _shards[i] = new Material(_library.Shard) { hideFlags = HideFlags.HideAndDontSave };
+                    _cores[i] = new Material(_library.ShardCore) { hideFlags = HideFlags.HideAndDontSave };
+                }
+                var color = Palette.Linear(Color.Lerp(theme.MonumentLow, theme.MonumentHigh, i / (ShardCount - 1f)));
+                _shards[i].SetVector(ColorId, color);
+                _cores[i].SetVector(ColorId, color);
             }
+            _model.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            _model.localScale = Vector3.one;
+            var bounds = new Bounds();
             foreach (var renderer in _model.GetComponentsInChildren<MeshRenderer>(true))
             {
+                bounds.Encapsulate(renderer.bounds);
                 string name = renderer.name;
                 if (!name.StartsWith("Shard_") || !int.TryParse(name.Substring(6, 2), out int number) || number < 1 || number > ShardCount) continue;
                 var materials = renderer.sharedMaterials;
-                for (int i = 0; i < materials.Length; i++) materials[i] = _shards[number - 1];
+                for (int i = 0; i < materials.Length; i++) materials[i] = materials[i] == _library.ShardCore ? _cores[number - 1] : _shards[number - 1];
                 renderer.sharedMaterials = materials;
             }
+            _height = bounds.max.y;
+            _width = Mathf.Max(bounds.size.x, bounds.size.z);
         }
 
         private void LateUpdate() => Tick(Mathf.Min(Time.deltaTime, 0.05f));
@@ -80,7 +90,7 @@ namespace PrismPulse.Board
         {
             if (!_shown) return;
             _age += dt;
-            if (!ReducedMotion) _angle = Mathf.Repeat(_angle + dt * 11, 360);
+            if (!ReducedMotion) _swing = Mathf.Repeat(_swing + dt * 0.35f, Mathf.PI * 2);
             Stand();
             if (!_igniting) return;
             _igniting = false;
@@ -91,6 +101,7 @@ namespace PrismPulse.Board
                 // Flash above the resting brightness, then settle.
                 float lit = ReducedMotion ? t : t <= 0 ? 0 : Mathf.Min(1, t * 5) + 1.4f * Mathf.Sin(t * Mathf.PI) * (1 - t);
                 _shards[i].SetFloat(LitId, lit);
+                _cores[i].SetFloat(LitId, lit);
             }
         }
 
@@ -99,18 +110,23 @@ namespace PrismPulse.Board
             var camera = _stage.Camera;
             var view = camera.transform;
             float height = 2 * Distance * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad), width = height * camera.aspect;
-            float scale = Mathf.Min(height * _viewport.height / ModelHeight, width * _viewport.width / ModelWidth) * 0.92f;
+            float scale = Mathf.Min(height * _viewport.height / _height, width * _viewport.width / _width) * 0.86f;
             var centre = new Vector3((_viewport.center.x - 0.5f) * width, (_viewport.center.y - 0.5f) * height, Distance);
             var tilt = view.rotation * Quaternion.Euler(-14, 0, 0);
-            var rotation = tilt * Quaternion.Euler(0, 180 + _angle, 0);
+            // Many sculptures are flat, so they sway instead of turning their thin side to the player.
+            var rotation = tilt * Quaternion.Euler(0, Mathf.Sin(_swing) * Swing, 0);
             _model.localScale = Vector3.one * scale;
-            _model.SetPositionAndRotation(view.TransformPoint(centre) - tilt * Vector3.up * (scale * ModelHeight * 0.5f), rotation);
+            _model.SetPositionAndRotation(view.TransformPoint(centre) - tilt * Vector3.up * (scale * _height * 0.5f), rotation);
         }
 
         private void OnDestroy()
         {
             for (int i = 0; i < ShardCount; i++)
-                if (_shards[i] != null) DestroyImmediate(_shards[i]);
+            {
+                if (_shards[i] == null) continue;
+                DestroyImmediate(_shards[i]);
+                DestroyImmediate(_cores[i]);
+            }
         }
     }
 }

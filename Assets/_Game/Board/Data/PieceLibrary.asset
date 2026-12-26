@@ -60,9 +60,11 @@ MonoBehaviour:
   Mirror: {fileID: 2100000, guid: d95cf19d8e6854e22bde4022e95c36f8, type: 2}
   Stone: {fileID: 2100000, guid: af858c3153f784af1bff609109884868, type: 2}
   Shard: {fileID: 2100000, guid: 795c24dbac46c41caa0784b5f4cb051a, type: 2}
+  ShardCore: {fileID: 2100000, guid: b5e30e688a3604ca897bc390a8e8eb9f, type: 2}
   Slate: {fileID: 2100000, guid: dbb44e6e5f2a14982968058b03b14122, type: 2}
   Rim: {fileID: 2100000, guid: af38254ae57ee41fd852ef30ae7ad658, type: 2}
   SocketGlow: {fileID: 2100000, guid: f345ae72c67a44fc59b8f14cfd8a750f, type: 2}
+  MountGlow: {fileID: 2100000, guid: ef6c43aad56254a21a7ebacc1b565a51, type: 2}
   Beam: {fileID: 2100000, guid: 4106e518c394047278f0ea2e4cf2a035, type: 2}
   Fx: {fileID: 2100000, guid: 02bd51c8310bf4af88debaf01a35936e, type: 2}
   Ghost: {fileID: 2100000, guid: c4ffb45add6c54bf7942b000c62c1f8f, type: 2}

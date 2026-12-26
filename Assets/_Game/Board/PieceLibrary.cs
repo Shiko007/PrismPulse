@@ -23,11 +23,11 @@ namespace PrismPulse.Board
 
         [Header("Material slots")]
         public Material Frame;
-        public Material Glass, Glow, Mirror, Stone, Shard;
+        public Material Glass, Glow, Mirror, Stone, Shard, ShardCore;
 
         [Header("Stage")]
         public Material Slate;
-        public Material Rim, SocketGlow, Beam, Fx, Ghost;
+        public Material Rim, SocketGlow, MountGlow, Beam, Fx, Ghost;
         public ThemeLibrary Themes;
 
         public GameObject Piece(PieceKind kind)

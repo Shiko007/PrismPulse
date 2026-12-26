@@ -388,22 +388,22 @@ namespace PrismPulse.Board
             Trim(_tiles, board.Count);
             Trim(_sockets, sockets);
 
-            // Edge models lie along x and face north, corners fill the north-east.
-            float w = board.Width * 0.5f, h = board.Height * 0.5f;
+            // Edge and corner models belong to a border cell and lie outside its north and north-east.
+            float w = (board.Width - 1) * 0.5f, h = (board.Height - 1) * 0.5f;
             int edges = 0;
             for (int side = 0; side < 4; side++)
             {
                 var rotation = Quaternion.Euler(0, 90 * side, 0);
-                int length = (side & 1) == 0 ? board.Width : board.Height;
-                float reach = (side & 1) == 0 ? h : w;
-                for (int k = 0; k < length; k++)
+                bool acrossX = (side & 1) == 0;
+                float along = acrossX ? w : h, reach = acrossX ? h : w;
+                for (float x = -along; x < along + 0.5f; x++)
                 {
                     var edge = Spawn(_edges, edges++, _library.Edge);
-                    edge.localPosition = rotation * new Vector3(k - (length - 1) * 0.5f, 0, reach);
+                    edge.localPosition = rotation * new Vector3(x, 0, reach);
                     edge.localRotation = rotation;
                 }
                 var corner = Spawn(_corners, side, _library.Corner);
-                corner.localPosition = rotation * new Vector3((side & 1) == 0 ? w : h, 0, reach);
+                corner.localPosition = rotation * new Vector3(along, 0, reach);
                 corner.localRotation = rotation;
             }
             Trim(_edges, edges);

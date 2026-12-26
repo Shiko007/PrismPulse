@@ -27,6 +27,7 @@ Material:
     m_Floats:
     - _Catch: 0.8
     - _Reflect: 0.7
+    - _Silver: 0
     m_Colors:
     - _Base: {r: 0.03, g: 0.035, b: 0.06, a: 1}
   m_BuildTextureStacks: []
