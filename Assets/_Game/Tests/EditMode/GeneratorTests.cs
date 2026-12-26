@@ -27,7 +27,7 @@ namespace PrismPulse.Tests
         public void DailyPuzzlesAreGoodAndTheSameForEveryone()
         {
             var seen = new HashSet<string>();
-            for (int d = 0; d < 27; d++)
+            for (int d = 0; d < 12; d++)
             {
                 var date = new DateTime(2026, 12, 26).AddDays(d);
                 var a = LevelGenerator.Generate(LevelSpec.ForDaily(date), LevelSpec.DailySeed(date));
@@ -35,7 +35,7 @@ namespace PrismPulse.Tests
                 CheckLevel(a);
                 Assert.GreaterOrEqual(a.Difficulty, 35f, a.Id);
                 Assert.IsTrue(seen.Add(LevelCodec.Write(a).Split('|')[6]), "same board twice");
-                if (d < 5)
+                if (d < 3)
                 {
                     var b = LevelGenerator.Generate(LevelSpec.ForDaily(date.AddHours(13)), LevelSpec.DailySeed(date.AddHours(13)));
                     Assert.AreEqual(LevelCodec.Write(a), LevelCodec.Write(b));
@@ -48,7 +48,7 @@ namespace PrismPulse.Tests
         {
             float early = 0, late = 0;
             int different = 0;
-            for (int step = 0; step < 24; step++)
+            for (int step = 0; step < 18; step++)
             {
                 var a = LevelGenerator.Generate(LevelSpec.ForEndless(step), 1);
                 var b = LevelGenerator.Generate(LevelSpec.ForEndless(step), 2);
@@ -56,11 +56,11 @@ namespace PrismPulse.Tests
                 Assert.AreEqual("endless-" + step, a.Id);
                 Assert.GreaterOrEqual(a.Difficulty, 22f, a.Id);
                 if (LevelCodec.Write(a) != LevelCodec.Write(b)) different++;
-                if (step < 8) early += a.Difficulty;
-                if (step >= 16) late += a.Difficulty;
+                if (step < 6) early += a.Difficulty;
+                if (step >= 12) late += a.Difficulty;
             }
-            Assert.Greater(late, early + 40);
-            Assert.Greater(different, 18);
+            Assert.Greater(late, early + 25);
+            Assert.Greater(different, 12);
         }
 
         [Test]

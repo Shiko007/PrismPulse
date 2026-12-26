@@ -141,6 +141,32 @@ namespace PrismPulse.Tests
         }
 
         [Test]
+        public void FinalesAreSymmetrical()
+        {
+            foreach (var chapter in Chapters)
+            {
+                var b = chapter[35].Start;
+                // A carried piece may be away from its socket at the start, so sockets count as one kind.
+                int Kind(int i) => b.Sockets[i] ? 99 : (int)b.Cells[i].Kind;
+                bool mirror = true, turn = true;
+                for (int i = 0; i < b.Count; i++)
+                {
+                    mirror &= Kind(i) == Kind(b.Index(b.Width - 1 - b.Col(i), b.Row(i)));
+                    turn &= Kind(i) == Kind(b.Count - 1 - i);
+                }
+                Assert.IsTrue(mirror || turn, chapter[35].Id);
+            }
+        }
+
+        [Test]
+        public void CarryingStaysImportant()
+        {
+            var rater = new LevelRater();
+            for (int c = 5; c < 10; c++)
+                Assert.GreaterOrEqual(Chapters[c].Count(l => rater.Rate(l.Start, 400000).NeedsCarry), 9, "chapter " + (c + 1));
+        }
+
+        [Test]
         public void NoTwoBoardsAreTheSame()
         {
             var seen = new Dictionary<string, string>();

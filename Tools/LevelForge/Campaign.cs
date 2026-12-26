@@ -126,6 +126,7 @@ namespace PrismPulse.LevelForge
         private sealed class Candidate
         {
             public int Quality, Layout, Symmetry, Passes, Tapper, Solutions, Lamps, Targets;
+            public bool Carry;
             public LevelData Level;
             public string Shape;
             public string[] Pictures;
@@ -150,7 +151,7 @@ namespace PrismPulse.LevelForge
                     foreach (var x in all)
                     {
                         if (x.Level.Tag == "finale" != (n == 36) || !limits.Allow(x.Level)) continue;
-                        double score = x.Quality - 14 * Math.Abs(x.Level.Difficulty - want);
+                        double score = x.Quality - 18 * Math.Abs(x.Level.Difficulty - want);
                         for (int back = 1; back <= 5 && back <= mine.Count; back++)
                         {
                             var y = mine[mine.Count - back];
@@ -159,6 +160,8 @@ namespace PrismPulse.LevelForge
                             if (y.Layout == x.Layout) score -= 3 * near;
                             if (y.Lamps == x.Lamps && y.Targets == x.Targets) score -= 2 * near;
                         }
+                        // From chapter 6 on, about four in ten levels are about carrying.
+                        if (c > 5 && x.Carry && mine.Count(y => y.Carry) < 0.42 * (mine.Count + 1)) score += 60;
                         score -= 4 * mine.Count(y => y.Shape == x.Shape && y.Layout == x.Layout);
                         if (score <= top || taken.Any(y => Alike(x, y))) continue;
                         best = x;
@@ -208,7 +211,9 @@ namespace PrismPulse.LevelForge
             x.Lamps = b.Cells.Count(k => k.Kind == PieceKind.Source);
             x.Targets = b.Cells.Count(k => k.Kind == PieceKind.Target);
             x.Pictures = Pictures(b);
-            x.Solutions = new LevelRater().Rate(b, 400000).Solutions;
+            var rating = new LevelRater().Rate(b, 400000);
+            x.Solutions = rating.Solutions;
+            x.Carry = rating.NeedsCarry;
             return x;
         }
 
