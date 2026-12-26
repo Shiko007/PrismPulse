@@ -143,6 +143,18 @@ namespace PrismPulse.Audio
         public void SetCalm(bool solved) => _calmWanted = solved;
 
         private void Awake() => Prepare();
+        private void OnEnable() => AudioSettings.OnAudioConfigurationChanged += OnDeviceChanged;
+        private void OnDisable() => AudioSettings.OnAudioConfigurationChanged -= OnDeviceChanged;
+
+        /// <summary>Another output, such as headphones, can restart the whole sound system: everything stops and its clock begins again.</summary>
+        private void OnDeviceChanged(bool deviceWasChanged)
+        {
+            if (!_ready) return;
+            _nextPhraseNote = 0d;
+            for (int i = 0; i < _voices.Length; i++) _voices[i].EndsAt = 0d;
+            foreach (var deck in _decks)
+                if (deck.Wanted && !deck.Source.isPlaying) deck.Source.Play();
+        }
 
         private void Update()
         {
