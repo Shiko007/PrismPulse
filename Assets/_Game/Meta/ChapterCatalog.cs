@@ -41,7 +41,7 @@ namespace PrismPulse.Meta
 
         public static readonly IReadOnlyList<ChapterInfo> All = new[]
         {
-            new ChapterInfo(1, "First Light", "A lamp, a few mirrors, and colours that add up.",
+            new ChapterInfo(1, "First Light", "Mirrors, colours that add up, glass, and the first prism.",
                 "Mirrors, colours, glass: you know the first tricks now. Every chapter from here mixes them.", 0xFFC46B,
                 S("Equal angles", "Light leaves a mirror at the same angle at which it arrived. Heron of Alexandria showed, about two thousand years ago, that this is also the shortest path from lamp to eye by way of the mirror."),
                 S("Seven times around", "In empty space, light covers about 300,000 kilometres every second. In that single second it could circle the Earth more than seven times."),
@@ -50,7 +50,7 @@ namespace PrismPulse.Meta
                 S("Why paper is no mirror", "White paper sends back most of the light that falls on it, much like a mirror. But its surface is rough, so the light leaves in every direction, and no picture survives."),
                 S("Front and back", "A mirror doesn't swap left and right. It swaps front and back. Point to the right and your reflection points the same way. Point at the mirror and it points back at you.")),
 
-            new ChapterInfo(2, "Two Ways", "Prisms and colour mirrors: one beam becomes many.",
+            new ChapterInfo(2, "Two Ways", "Colour mirrors, bent light and fibres: one beam becomes many.",
                 "One beam became many, and none of them was lost. You know how to share light now.", 0x9CCBFF,
                 S("The window at night", "Glass always reflects a little: about 8 percent of the light that meets a window straight on. By day the bright view hides it. At night, from a lit room, the window turns into a mirror."),
                 S("No such thing as one-way glass", "A “one-way” mirror works in both directions. It passes part of the light and reflects part of it, from either side. It only seems one-way because one room is bright and the other is dark."),
@@ -59,7 +59,7 @@ namespace PrismPulse.Meta
                 S("The beam that found nothing", "In 1887 Michelson and Morley split a beam to measure Earth's motion through the “ether”, which was thought to carry light. They found almost nothing. Einstein's relativity later explained why no ether is needed."),
                 S("Words in the air", "A teleprompter is a slanted sheet of glass in front of a camera. It reflects the text to the speaker, while the camera looks straight through the same glass and sees no words.")),
 
-            new ChapterInfo(3, "Mixing", "Colours add up, light bends and travels through fibres.",
+            new ChapterInfo(3, "Mixing", "Every trick you know, and colours that add up.",
                 "Red, green and blue: three lamps, and every colour here came from them.", 0xFF8FD6,
                 S("The first colour projection", "In 1861 James Clerk Maxwell showed a ribbon in colour by projecting three black and white photographs through red, green and blue filters, one on top of the other. Your screen still works with these three colours."),
                 S("Yellow without yellow", "Most screens make no yellow light at all. They show red and green dots so close together that they merge. Your eyes answer as they would to real yellow light."),

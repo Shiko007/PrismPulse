@@ -238,6 +238,18 @@ namespace PrismPulse.App.Tests
             }
         }
 
+        public void AssertBoardIsGone(string when)
+        {
+            int parts = 0;
+            foreach (Transform part in Board.transform.Find("Board content"))
+            {
+                if (!part.gameObject.activeSelf || part.name == "Shatter") continue;
+                parts++;
+                Assert.Less(part.localScale.x, 0.01f, part.name + " is still there, " + when);
+            }
+            Assert.Greater(parts, Session.Board.Count, when);
+        }
+
         /// <summary>Once everything has settled, the picture must say exactly what the session says.</summary>
         public void AssertBoardMatches(string when)
         {

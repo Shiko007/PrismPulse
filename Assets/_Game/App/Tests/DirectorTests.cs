@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using NUnit.Framework;
+using PrismPulse.Board;
 using PrismPulse.Audio;
 using PrismPulse.Core.Puzzle;
 using PrismPulse.Meta;
@@ -149,6 +150,33 @@ namespace PrismPulse.App.Tests
             yield return TouchRig.Wait(1);
             yield return _rig.Tap(_rig.At("solvedNext"));
             Assert.AreEqual(UiScreen.Home, _rig.Ui.Screen);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryNewLevelShowsTheSculptureAndAReplayDoesNot()
+        {
+            yield return _rig.Start(Solved(13));
+            var monument = _rig.Board._stage.GetComponentInChildren<MonumentView>(true);
+            int arrived = 0;
+            monument.LightArrived += () => arrived++;
+            yield return _rig.Tap(_rig.At("homePlay"));
+            Assert.IsFalse(Seen());
+            foreach (var move in _rig.Session.Level.Solution) TouchRig.Raise(_rig.Board, "MoveRequested", move);
+            yield return TouchRig.Until(() => _rig.Ui.Screen == UiScreen.Solved, "the solved sheet");
+            Assert.IsTrue(Seen());
+            yield return TouchRig.Wait(1.5f);
+            Assert.AreEqual(1, arrived);
+            TouchRig.Raise(_rig.Ui, "RestartPressed");
+            Assert.IsFalse(Seen(), "a replay needs the board");
+            yield return _rig.Settle("replay");
+            _rig.AssertBoardMatches("replay");
+            foreach (var move in _rig.Session.Level.Solution) TouchRig.Raise(_rig.Board, "MoveRequested", move);
+            yield return TouchRig.Until(() => _rig.Ui.Screen == UiScreen.Solved, "the solved sheet again");
+            yield return TouchRig.Wait(1.5f);
+            Assert.IsFalse(Seen(), "nothing new was built");
+            Assert.AreEqual(1, arrived);
+
+            bool Seen() => monument.GetComponentsInChildren<MeshRenderer>(false).Length > 0;
         }
 
         [UnityTest]

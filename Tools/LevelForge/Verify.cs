@@ -34,8 +34,8 @@ namespace PrismPulse.LevelForge
                 Check((shown & ~known) == 0, "shows a piece before its lesson");
                 Check(ideas != 0, "needs no idea");
                 if (lesson) continue;
-                Check(l.Chapter <= 2 || !r.Rating.FollowerSolves, "the beam follower solves it");
-                Check(l.Par >= (l.Chapter == 1 ? 2 : l.Chapter == 2 ? 3 : 4), "par too low");
+                Check(l.Chapter == 1 && l.Number <= 10 || !r.Rating.FollowerSolves, "the beam follower solves it");
+                Check(l.Par >= (l.Chapter > 1 ? 4 : l.Number <= 6 ? 2 : 3), "par too low");
                 Check(l.Chapter <= 3 || r.Passes >= (l.Chapter <= 5 ? 5 : 8), "guessed too quickly");
                 Check(Math.Abs(l.Difficulty - r.Rating.Difficulty) < 0.06f, "stored difficulty is out of date");
             }

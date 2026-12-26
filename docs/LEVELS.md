@@ -7,9 +7,10 @@
 
 1. Draw a solved board on a pattern of cells (free, lattice, checker, diamond, frame and so on), often symmetrical.
 2. Change it step by step (add, move, turn, swap a piece, a crystal or a socket), scramble it, rate it, and keep changes that fit the wish list better.
-3. Every place in the campaign has its own wish: an idea, a difficulty, how many pieces, how many moves, how big a board. Pieces grow evenly, from 3 in chapter 1 to about 17 in chapter 10.
+3. Every place in the campaign has its own wish: an idea, a difficulty, how many pieces, how many moves, how big a board. Pieces grow evenly, from 4 early in chapter 1 to about 17 in chapter 10.
 4. Many candidates are made for each place and the one that fits best is kept. Boards with more than 60% of their pieces in the same places, in any rotation or mirror image, count as copies.
-5. One new idea comes about every 9 to 14 levels until early in chapter 3. After that all ideas are mixed, and each chapter has one in the spotlight.
+5. One new idea comes about every 5 to 12 levels, and all are known after level 26 of chapter 2. After that all ideas are mixed, and each chapter has one in the spotlight.
+6. Players found the first version of chapter 1 too easy and repetitive. So from level 9 on, following the light is not enough and random tapping counts against a level. A level that repeats the kinds, colours, size or par of the four before it also counts as worse.
 
 There is no half mirror (a piece that reflects and passes the same light). Players found it confusing, so all levels were made again without it.
 `Assets/_Game/Meta/LevelMoves.cs` tells saves of version 1 where each level went; since then the stars stay in their places, whatever level stands there.
@@ -37,16 +38,16 @@ Hard rules, checked by `CampaignTests` and `LevelForge verify` for all 360:
 
 | Ch | Ideas needed | Difficulty first 6 / last 6 | Par min-median-max | Follower solves | Passes median (first 12 / last 12) | Random taps solve | One solution | Need a carry | Boards |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 23 8 5 3 0 0 0 0 | 1 / 13 | 2-3-5 | 14 of 27 | 3 / 5 | 89% | 100% | 11% | 2 sizes |
-| 2 | 29 9 6 12 13 12 0 0 | 10 / 21 | 3-4-6 | 3 of 32 | 6 / 25 | 52% | 100% | 37% | 4 sizes |
-| 3 | 23 11 4 13 17 16 6 6 | 18 / 30 | 4-5-7 | 0 of 30 | 21 / 48 | 28% | 96% | 43% | 3 sizes |
-| 4 | 34 13 14 10 22 24 4 8 | 23 / 38 | 5-6-8 | 0 of 36 | 18 / 123 | 21% | 97% | 27% | 3 sizes |
-| 5 | 36 17 8 26 27 29 4 11 | 30 / 45 | 5-7-9 | 0 of 36 | 42 / 274 | 8% | 88% | 72% | 3 sizes |
-| 6 | 35 14 8 22 25 21 4 10 | 37 / 52 | 5-7-10 | 0 of 36 | 181 / 837 | 6% | 94% | 61% | 3 sizes |
-| 7 | 35 15 8 22 18 33 5 14 | 40 / 56 | 5-7-11 | 0 of 36 | 255 / 660 | 3% | 77% | 61% | 4 sizes |
-| 8 | 34 20 12 21 30 24 14 16 | 43 / 57 | 5-8-11 | 0 of 36 | 172 / 477 | 3% | 83% | 58% | 4 sizes |
-| 9 | 35 19 11 23 25 30 3 21 | 47 / 58 | 5-9-11 | 0 of 36 | 355 / 514 | 2% | 66% | 63% | 3 sizes |
-| 10 | 36 20 9 26 29 30 4 21 | 50 / 66 | 6-9-11 | 0 of 36 | 176 / 1992 | 2% | 66% | 72% | 3 sizes |
+| 1 | 23 11 8 8 10 0 0 0 | 7 / 19 | 2-4-6 | 1 of 25 | 8 / 17 | 54% | 100% | 32% | 4 sizes |
+| 2 | 23 10 5 20 16 19 5 7 | 20 / 33 | 4-5-6 | 0 of 30 | 25 / 49 | 20% | 96% | 66% | 4 sizes |
+| 3 | 28 10 5 22 22 27 3 15 | 28 / 38 | 4-6-7 | 0 of 34 | 56 / 133 | 11% | 94% | 64% | 5 sizes |
+| 4 | 32 14 14 13 22 22 5 15 | 31 / 44 | 5-7-8 | 0 of 36 | 72 / 147 | 12% | 88% | 36% | 4 sizes |
+| 5 | 35 17 8 20 31 26 4 14 | 37 / 49 | 5-8-9 | 0 of 36 | 113 / 614 | 5% | 83% | 55% | 5 sizes |
+| 6 | 36 16 7 24 30 23 3 14 | 41 / 54 | 5-8-10 | 0 of 36 | 213 / 429 | 5% | 80% | 66% | 4 sizes |
+| 7 | 35 19 5 26 17 31 6 13 | 44 / 60 | 5-8-12 | 0 of 36 | 283 / 2000 | 3% | 75% | 72% | 4 sizes |
+| 8 | 36 15 8 21 24 30 13 19 | 46 / 58 | 5-8-11 | 0 of 36 | 317 / 848 | 1% | 83% | 58% | 4 sizes |
+| 9 | 36 15 8 26 25 26 4 21 | 51 / 64 | 5-9-11 | 0 of 36 | 432 / 1154 | 2% | 77% | 72% | 3 sizes |
+| 10 | 35 15 8 22 26 31 5 22 | 51 / 65 | 5-9-11 | 0 of 36 | 809 / 2000 | 2% | 61% | 61% | 3 sizes |
 
 "Ideas needed" counts the levels whose every solution needs mirror, mixing, filter, carry, prism, colour mirror, wedge and fibre, in this order.
 "Passes" is the median for the human-like player (cap 2000). "Random taps" is the share of random tappers who finish within 20 x Par actions.
@@ -56,9 +57,9 @@ Daily and endless: median about 50 ms, worst 338 ms on one thread of this Mac (b
 
 ## Lesson tags
 
-Chapter 1: `teach:` + turn, mirror, path (1 to 3), choice (6), mixing, lamp (9, 10), filter (18), carry, swap (27, 28).
-Chapter 2: prism, prism-join (1, 2), dichroic, dichroic-chain (15, 16).
-Chapter 3: wedge, diagonal (1, 2), fiber, fiber-ends (13, 14), spectrum, journey (25, 26).
+Chapter 1: `teach:` + turn, mirror, path (1 to 3), choice (5), mixing, lamp (6, 7), filter (9), carry, swap (14, 15), prism, prism-join (21, 22).
+Chapter 2: dichroic, dichroic-chain (1, 2), wedge, diagonal (13, 14), fiber, fiber-ends (25, 26).
+Chapter 3: spectrum, journey (1, 2).
 The first lesson of each idea is guided: the piece to touch is marked after every move (`ChapterCatalog.Steps`).
 Level 36 of each chapter has the tag `finale` and is symmetrical.
 
@@ -79,5 +80,5 @@ would still give valid levels, but not picked ones, and dailies would change. Th
 
 ## Commands
 
-`dotnet run -c Release --project Tools/LevelForge help` lists them. To make the campaign again: `campaign FOLDER 30 9`, then `verify FOLDER` (about ten minutes; candidates are kept in `FOLDER/candidates.txt`, so a second run is fast).
+`dotnet run -c Release --project Tools/LevelForge help` lists them. To make the campaign again: `campaign FOLDER 60 10`, then `verify FOLDER` (about ten minutes; candidates are kept in `FOLDER/candidates.txt`, so a second run is fast).
 To look at levels: `... dump FILE 5 6 7 | python3 Tools/LevelForge/draw.py out.png`.

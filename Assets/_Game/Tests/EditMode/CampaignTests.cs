@@ -127,7 +127,7 @@ namespace PrismPulse.Tests
                 }
                 Assert.AreEqual(0, Shown(l) & ~known, l.Id);
             }
-            Assert.LessOrEqual(last, 90, "every idea comes in the first chapters");
+            Assert.LessOrEqual(last, 72, "every idea comes in the first two chapters");
             Assert.IsTrue(Chapters[0].Take(10).Any(l => l.Tag == "teach:mixing"), "something new soon");
         }
 
@@ -146,14 +146,14 @@ namespace PrismPulse.Tests
                 Assert.AreNotEqual(0, needs, l.Id);
                 needed.Add(needs);
                 if (IsLesson(l)) continue;
-                if (l.Chapter > 2) Assert.IsFalse(r.FollowerSolves, l.Id + " falls to the beam follower");
-                Assert.GreaterOrEqual(l.Par, l.Chapter == 1 ? 2 : l.Chapter == 2 ? 3 : 4, l.Id);
+                if (l.Chapter > 1 || l.Number > 10) Assert.IsFalse(r.FollowerSolves, l.Id + " falls to the beam follower");
+                Assert.GreaterOrEqual(l.Par, l.Chapter > 1 ? 4 : l.Number <= 6 ? 2 : 3, l.Id);
                 Assert.AreEqual(l.Difficulty, r.Difficulty, 0.06f, l.Id);
             }
             int Ideas(IEnumerable<int> some) { int all = some.Aggregate(0, (x, y) => x | y), n = 0; for (; all != 0; all &= all - 1) n++; return n; }
             for (int i = 0; i + 6 <= needed.Count; i++)
-                Assert.GreaterOrEqual(Ideas(needed.Skip(i).Take(6)), i < 12 ? 1 : i < 36 ? 2 : i < 108 ? 3 : 4, "six levels from " + All.ElementAt(i).Id);
-            for (int c = 1; c < 10; c++) Assert.GreaterOrEqual(Ideas(needed.Skip(c * 36).Take(36)), c == 1 ? 6 : 7, "chapter " + (c + 1));
+                Assert.GreaterOrEqual(Ideas(needed.Skip(i).Take(6)), i < 12 ? 1 : i < 24 ? 2 : i < 108 ? 3 : 4, "six levels from " + All.ElementAt(i).Id);
+            for (int c = 1; c < 10; c++) Assert.GreaterOrEqual(Ideas(needed.Skip(c * 36).Take(36)), 7, "chapter " + (c + 1));
         }
 
         [Test]
@@ -172,18 +172,36 @@ namespace PrismPulse.Tests
                 if (chapter[0].Chapter > 3) Assert.GreaterOrEqual(real.Min(l => l.Difficulty), 15f, id);
                 previous = real.Average(l => l.Difficulty);
                 // Every sixth level is a breather after the hardest of its wave (the finale is not).
-                for (int n = 11; n < 35; n += 6) if (!IsLesson(chapter[n - 1])) Assert.Less(chapter[n].Difficulty, chapter[n - 1].Difficulty, chapter[n].Id);
+                for (int n = chapter[0].Chapter == 1 ? 17 : 11; n < 35; n += 6) if (!IsLesson(chapter[n - 1])) Assert.Less(chapter[n].Difficulty, chapter[n - 1].Difficulty, chapter[n].Id);
             }
+        }
+
+        [Test]
+        public void NothingIsTooEasyAfterTheFirstLessons()
+        {
+            foreach (var l in All.Skip(8)) if (!IsLesson(l)) Assert.GreaterOrEqual(l.Difficulty, l.Chapter == 1 ? 6f : l.Chapter == 2 ? 14f : 20f, l.Id);
+            Assert.GreaterOrEqual(Chapters[0].Skip(18).Where(l => !IsLesson(l)).Average(l => l.Difficulty), 14f);
+        }
+
+        [Test]
+        public void NeighboursDoNotLookAlike()
+        {
+            string Look(LevelData l) => l.Start.Width + "x" + l.Start.Height + " " + string.Join(",", l.Start.Cells.Where(c => !c.IsEmpty)
+                .Select(c => (int)c.Kind * 10 + (c.Kind == PieceKind.Source || c.Kind == PieceKind.Target ? (int)c.Color : 0)).Distinct().OrderBy(x => x));
+            var all = All.ToList();
+            for (int i = 10; i < all.Count; i++)
+                for (int back = 1; back <= 2; back++)
+                    if (!IsLesson(all[i]) && !IsLesson(all[i - back])) Assert.AreNotEqual(Look(all[i - back]), Look(all[i]), all[i].Id + " repeats " + all[i - back].Id);
         }
 
         [Test]
         public void TheFirstChaptersStartWithFewPieces()
         {
             int Pieces(LevelData l) => Enumerable.Range(0, l.Start.Count).Count(i => l.Start.CanTurn(i) || l.Start.CanCarry(i));
-            int[] most = { 6, 8, 10, 12, 14 };
+            int[] most = { 8, 10, 12, 12, 14 };
             for (int c = 0; c < most.Length; c++)
                 foreach (var l in Chapters[c]) Assert.LessOrEqual(Pieces(l), most[c], l.Id);
-            foreach (var l in Chapters[0].Take(16)) Assert.LessOrEqual(Pieces(l), 5, l.Id);
+            foreach (var l in Chapters[0].Take(12)) Assert.LessOrEqual(Pieces(l), 5, l.Id);
         }
 
         [Test]

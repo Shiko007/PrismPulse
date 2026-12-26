@@ -99,7 +99,9 @@ namespace PrismPulse.App.Tests
                 if (_rig.Session.Stars != 3) _problems.Add($"{level.Id} gives {_rig.Session.Stars} stars at par");
                 yield return TouchRig.Until(() => _rig.Ui.Screen == UiScreen.Solved, "the solved sheet of " + level.Id);
                 yield return _rig.Settle("end of " + level.Id);
-                _rig.AssertBoardMatches("end of " + level.Id);
+                // The last level of a chapter breaks its whole board into light.
+                if (level.Number == PlayerProgress.LevelsPerChapter) _rig.AssertBoardIsGone("end of " + level.Id);
+                else _rig.AssertBoardMatches("end of " + level.Id);
                 yield return new WaitForSecondsRealtime(0.3f);
                 yield return TouchRig.Wait(0.5f);
                 Picture(level.Id + "-b");
