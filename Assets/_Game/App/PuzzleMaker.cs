@@ -14,9 +14,16 @@ namespace PrismPulse.App
 
         private int _aheadStep = -1;
         private Task<LevelData> _ahead;
+        private DateTime _day;
+        private Task<LevelData> _daily;
 
-        public Task<LevelData> Daily(DateTime utcDay) =>
-            Task.Run(() => LevelGenerator.Generate(LevelSpec.ForDaily(utcDay), LevelSpec.DailySeed(utcDay)));
+        public Task<LevelData> Daily(DateTime utcDay)
+        {
+            // The last one is kept, so an impatient second tap doesn't start the work again.
+            if (_daily != null && _day == utcDay && !_daily.IsFaulted) return _daily;
+            _day = utcDay;
+            return _daily = Task.Run(() => LevelGenerator.Generate(LevelSpec.ForDaily(utcDay), LevelSpec.DailySeed(utcDay)));
+        }
 
         public Task<LevelData> Endless(int step)
         {

@@ -212,6 +212,29 @@ namespace PrismPulse.UI
 
         private void GoHome() { ShowHome(); HomePressed?.Invoke(); }
 
+        /// <summary>A daily or endless puzzle takes a moment to make. Say so where the player tapped; the next screen takes it away.</summary>
+        public void ShowMaking(string line)
+        {
+            switch (Screen)
+            {
+                case UiScreen.Home:
+                    Text("homeEndlessSub", line);
+                    if (_progress.AllSolved) Text("homePlaySub", line);
+                    break;
+                case UiScreen.Daily: _days[_dayPicked].Date.text = line; break;
+                case UiScreen.Solved: Text("solvedNextText", line); break;
+                case UiScreen.Play: ShowLesson(line); break;
+            }
+        }
+
+        /// <summary>The app may sleep for days: come back to the right day.</summary>
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused || _progress == null || _today == UtcToday().Date) return;
+            if (Screen == UiScreen.Home) ShowHome();
+            else if (Screen == UiScreen.Daily) ShowDaily();
+        }
+
         // Layout
 
         /// <summary>For tests and pictures: pretend the screen has this size and safe area (pixels, origin bottom left).</summary>
