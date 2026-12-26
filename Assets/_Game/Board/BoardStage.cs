@@ -20,6 +20,9 @@ namespace PrismPulse.Board
         private ChapterTheme _from, _to, _now;
         private float _blend = 1;
         private bool _hasTheme;
+        private Vector3 _restAt;
+        private Quaternion _rest = Quaternion.identity;
+        private bool _placed;
 
         public Camera Camera => _camera;
         /// <summary>Seconds since the stage started. All light effects are timed on this clock.</summary>
@@ -111,7 +114,16 @@ namespace PrismPulse.Board
             float cy = (minB + b * cz + maxT + t * cz) * 0.5f;
 
             _camera.fieldOfView = _fieldOfView;
-            _camera.transform.SetPositionAndRotation(right * cx + up * cy + forward * cz, rotation);
+            _restAt = right * cx + up * cy + forward * cz;
+            _rest = rotation;
+            _placed = true;
+            _camera.transform.SetPositionAndRotation(_restAt, _rest);
+        }
+
+        /// <summary>Move the picture of the board a little: sideways and up in cells, and a roll in degrees. Zero is exactly at rest.</summary>
+        internal void Shake(Vector2 offset, float roll)
+        {
+            if (_placed) _camera.transform.SetPositionAndRotation(_restAt - _rest * new Vector3(offset.x, offset.y, 0), _rest * Quaternion.Euler(0, 0, roll));
         }
 
         private void OnDestroy()

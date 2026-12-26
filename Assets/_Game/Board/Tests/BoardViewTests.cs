@@ -264,6 +264,43 @@ namespace PrismPulse.Board.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheBoardShakesWithEveryBreakAndComesToRest()
+        {
+            Show(Rows(3));
+            var camera = _view._stage.Camera.transform;
+            Vector3 at = camera.position;
+            var turn = camera.rotation;
+            bool Rests() => camera.position == at && Quaternion.Angle(camera.rotation, turn) < 0.001f;
+            float Far() => Vector3.Distance(camera.position, at);
+            foreach (bool finale in new[] { false, true })
+            {
+                int broke = 0;
+                float most = 0;
+                System.Action<int, int> heard = (n, total) => broke++;
+                _view.CrystalBroke += heard;
+                _view.PlaySolved(null, false, finale);
+                while (broke == 0) { Assert.IsTrue(Rests(), "still until the first break"); Step(1 / 60f); }
+                for (int i = 0; i < 360; i++) { most = Mathf.Max(most, Far()); Step(1 / 60f); }
+                Assert.Greater(most, 0.05f);
+                Assert.Less(most, 0.3f, "a jolt, not a jump");
+                Assert.IsTrue(Rests(), "exactly in place again");
+                _view.CrystalBroke -= heard;
+                _view.Rebuild();
+                Step(1);
+            }
+            _view.PlaySolved(null);
+            for (int i = 0; i < 300 && Rests(); i++) Step(1 / 60f);
+            Assert.IsFalse(Rests());
+            _view.Rebuild();
+            Assert.IsTrue(Rests(), "a restart ends the shaking");
+
+            _view.ReducedMotion = true;
+            _view.PlaySolved(null);
+            for (int i = 0; i < 180; i++) { Step(1 / 60f); Assert.IsTrue(Rests()); }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator PerfectSolveBurstsInAllColours()
         {
             Show(Rows(2));

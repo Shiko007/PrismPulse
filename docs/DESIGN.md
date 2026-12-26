@@ -112,7 +112,7 @@ public sealed class BoardView : MonoBehaviour {
   public void Rebuild();                                      // after a restart
   public void ShowHint(Move move); public void ClearHint();
   public void PlaySolved(Action finished, bool perfect, bool finale);
-      // wave of light, then the glass of every crystal breaks, the last one in slow motion; about 2 s
+      // wave of light, then the glass of every crystal breaks, the last one in slow motion, and the board shakes with each; about 2 s
       // perfect (solved at par): the last one bursts in all colours; finale (level 36): the whole board breaks into light
       // after a first solve the splinters fly into the chapter's sculpture (MonumentView.ShowWin). None of this with reduced motion
   public void SetViewport(Rect normalized);                   // free screen area between the HUD bars; camera fits the board there

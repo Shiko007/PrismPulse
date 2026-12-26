@@ -19,7 +19,7 @@ namespace PrismPulse.Board
 
         private const float TileWave = 0.035f, LightAfterTurn = 0.09f, LightAfterCarry = 0.12f, EntranceLight = 0.45f;
         private const float GuideGain = 0.06f, PreviewGain = 0.15f;
-        private const float WaveTime = 1.2f, BreakStart = 0.32f, BreakGap = 0.13f, BreakSpan = 0.65f, BreakRest = 0.5f, PerfectRest = 0.8f, SwellTime = 0.24f, SlowRate = 0.35f, FinaleStart = 0.42f, FinaleStep = 0.10f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
+        private const float WaveTime = 1.2f, BreakStart = 0.32f, BreakGap = 0.13f, BreakSpan = 0.65f, BreakRest = 0.5f, PerfectRest = 0.8f, SwellTime = 0.24f, SlowRate = 0.35f, ShakeFade = 6.5f, BreakShake = 0.07f, LastShake = 0.11f, PerfectShake = 0.15f, FinaleShake = 0.13f, FinaleStart = 0.42f, FinaleStep = 0.10f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
 
         /// <summary>The player asks for a move. Validate it, change the session, then call Apply. If Apply is not called, a dragged piece returns.</summary>
         public event Action<Move> MoveRequested;
@@ -85,6 +85,7 @@ namespace PrismPulse.Board
         private Vector3 _burstCentre;
         private readonly List<Blast> _blasts = new List<Blast>(96);
         private bool _blowing;
+        private float _shake, _shakeAge; // strength in cells
 
         public bool InputEnabled
         {
@@ -363,6 +364,8 @@ namespace PrismPulse.Board
             _rainbowAt = -1;
             _blasts.Clear();
             _stage.Rate = 1;
+            _shake = 0;
+            _stage.Shake(Vector2.zero, 0);
             _toBreak.Clear();
             for (int i = 0; i < _shatters.Count; i++) _shatters[i].Stop();
         }
@@ -378,6 +381,24 @@ namespace PrismPulse.Board
             float u = now - LastBreak;
             float slow = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-SwellTime, -0.15f, u)) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.06f, 0.26f, u)));
             return Mathf.Lerp(1, SlowRate, slow);
+        }
+
+        /// <summary>Every break is a jolt that dies away quickly; the finale keeps rumbling while the board flies apart.</summary>
+        private void Jolt(float strength)
+        {
+            _shake = Mathf.Max(_shake, strength);
+            _shakeAge = 0;
+        }
+
+        private void TickShake(float dt)
+        {
+            if (_shake <= 0) return;
+            _shakeAge += dt;
+            _shake *= Mathf.Exp(-dt * ShakeFade);
+            if (_shake < 0.003f) { _shake = 0; _stage.Shake(Vector2.zero, 0); return; }
+            // Starts with a push, not from rest, and never repeats exactly.
+            float a = _shakeAge * 62;
+            _stage.Shake(new Vector2(Mathf.Cos(a) + 0.4f * Mathf.Sin(a * 1.7f), 0.8f * Mathf.Sin(a * 1.23f + 1) + 0.3f * Mathf.Cos(a * 2.1f)) * _shake, Mathf.Sin(a * 0.9f) * _shake * 6);
         }
 
         private Shatter FreeShatter()
@@ -430,6 +451,7 @@ namespace PrismPulse.Board
 
         private void TickFinale(float age, float now)
         {
+            if (age < FinaleTime() - Blast.Life) _shake = Mathf.Max(_shake, FinaleShake); // until the last part has broken off
             foreach (var blast in _blasts)
             {
                 float t = Mathf.Clamp01((age - blast.Start) / Blast.Life);
@@ -470,6 +492,7 @@ namespace PrismPulse.Board
                 _burstAt[cell] = now;
                 _broken++;
                 _fxDirty = _piecesMoving = true;
+                Jolt(_broken < _toBreak.Count ? BreakShake : _perfect ? PerfectShake : LastShake);
                 CrystalBroke?.Invoke(_broken, _toBreak.Count);
                 if (_session == null || !_shattering) return; // a listener hid the board
                 if (_broken == _toBreak.Count)
@@ -541,6 +564,7 @@ namespace PrismPulse.Board
             }
             if (_solving) TickWave(now);
             if (_session == null) return;
+            TickShake(dt);
 
             if (_fxDirty || fxFollows) FillFx(now);
             if (_fxDirty || fxFollows || now < _poolUntil || _pool2D.Lost)
