@@ -181,12 +181,12 @@ namespace PrismPulse.Meta
         {
             ["teach:turn"] = new[] { "Bring the light to the crystal. Tap the glowing mirror to turn it." },
             ["teach:mirror"] = new[] { "Tap the glowing mirror. The faint dots show where its light will go.", "Good. Now the next mirror sends the light up to the crystal." },
-            ["teach:splitter"] = new[] { "New: a half mirror, with gaps in it. Half the light goes straight on, half turns. Tap it." },
-            ["teach:mixing"] = new[] { "New: this crystal wants magenta. That is red and blue together. Bring the blue light in too." },
-            ["teach:filter"] = new[] { "New: coloured glass. It lets only its own colour through. Send the white light through the red glass." },
+            ["teach:splitter"] = new[] { "New: a half mirror. Half the light goes straight on, half turns. Tap it." },
+            ["teach:mixing"] = new[] { "This crystal wants magenta: red and blue together. Bring the blue light in." },
+            ["teach:filter"] = new[] { "New: coloured glass. Only its own colour gets through. Use the red glass." },
             ["teach:carry"] = new[] { "New: this piece can move. Drag it from its ring to the other ring." },
-            ["teach:prism"] = new[] { "New: a prism. It opens white light into red, green and blue. Turn it until the light meets its flat side." },
-            ["teach:dichroic"] = new[] { "New: a colour mirror. It turns only its own colour, and the others go straight on." },
+            ["teach:prism"] = new[] { "New: a prism. It opens white light into red, green and blue. Tap it." },
+            ["teach:dichroic"] = new[] { "New: a colour mirror. It turns its own colour, the others go straight on." },
             ["teach:wedge"] = new[] { "New: a wedge. It bends the light onto the diagonal." },
             ["teach:fiber"] = new[] { "New: a fibre. Light goes in at one end and comes out at the other." }
         };
