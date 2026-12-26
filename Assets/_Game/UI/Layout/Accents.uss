@@ -1,0 +1,11 @@
+/* Written by UISetup from ChapterCatalog. */
+.ch-1 { --accent: rgb(255, 196, 107); }
+.ch-2 { --accent: rgb(156, 203, 255); }
+.ch-3 { --accent: rgb(255, 143, 214); }
+.ch-4 { --accent: rgb(107, 227, 164); }
+.ch-5 { --accent: rgb(255, 164, 104); }
+.ch-6 { --accent: rgb(188, 162, 255); }
+.ch-7 { --accent: rgb(88, 221, 214); }
+.ch-8 { --accent: rgb(127, 178, 255); }
+.ch-9 { --accent: rgb(255, 156, 148); }
+.ch-10 { --accent: rgb(127, 240, 196); }
