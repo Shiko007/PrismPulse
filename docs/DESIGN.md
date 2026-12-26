@@ -7,6 +7,7 @@ Unity 6000.3.9f1, URP 3D, UI Toolkit, DOTween. Assets are made in Blender by scr
 ## What the player does
 
 - Tap a piece: it turns a quarter clockwise. Drag a piece on a socket: carry it to another socket (or swap).
+- Colour legend: on every level, over the board (left column in landscape): red + green = yellow, red + blue = magenta, green + blue = cyan, all three = white, each drawn as lights that run together into one crystal (`Recipe.cs`).
 - Light preview (a setting, on by default): mirrors faintly show how they bend light, and a lit piece shows as faint dots where its light would go after the next tap, only up to the next piece. Level 1-2 explains the dots and 1-3 the curves, each drawn brighter there; the setting explains both again.
 - Each turn or carry is one move. Undo and restart are free. There is no timer, no lives, no failure.
 - A crystal lights only when the light it receives is exactly its colour. Extra colour spoils it.

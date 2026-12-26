@@ -68,6 +68,7 @@ namespace PrismPulse.App.Tests
                 _rig.AssertBoardMatches("start of " + level.Id);
                 if (_rig.Session.Solved) _problems.Add(level.Id + " is solved before the first move");
                 CheckLabels(level.Id);
+                CheckLegend(level.Id);
                 Picture(level.Id + "-a");
 
                 float gap = Vector2.Distance(_rig.At(0), _rig.At(1)) / scale;
@@ -127,6 +128,18 @@ namespace PrismPulse.App.Tests
         }
 
         /// <summary>One word may never break, and no line of the play screen may leave the picture.</summary>
+        // The colour legend is on every level: whole, on the screen and clear of the board.
+        private void CheckLegend(string level)
+        {
+            var legend = _rig.Find<VisualElement>("legend");
+            var recipes = legend.Query<Recipe>().ToList();
+            if (recipes.Count != 4) _problems.Add(level + " has " + recipes.Count + " colour recipes");
+            var screen = legend.panel.visualTree.worldBound;
+            var board = _rig.Find<VisualElement>("boardArea").worldBound;
+            foreach (var r in recipes)
+                if (r.worldBound.width < 60 || r.worldBound.xMin < screen.xMin || r.worldBound.xMax > screen.xMax || r.worldBound.Overlaps(board)) _problems.Add($"{level}: the legend for {r.Result} is at {r.worldBound}");
+        }
+
         private void CheckLabels(string level)
         {
             foreach (string name in new[] { "playUndoText", "playRestartText", "playHintText", "playMoves" })

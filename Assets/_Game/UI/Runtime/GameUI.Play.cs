@@ -13,7 +13,7 @@ namespace PrismPulse.UI
 
         private readonly List<IVisualElementScheduledItem> _solvedShow = new List<IVisualElementScheduledItem>();
         private readonly Icon[] _stars = new Icon[3];
-        private VisualElement _hudInfo, _hudBottom, _message, _boardArea, _solvedArea, _finishedArea, _offer;
+        private VisualElement _hudInfo, _hudBottom, _legend, _message, _boardArea, _solvedArea, _finishedArea, _offer;
         private Label _lesson, _crystals, _moves, _movesWord;
         private Button _undo;
         private HelpOffer _offered;
@@ -28,6 +28,7 @@ namespace PrismPulse.UI
         {
             _hudInfo = _app.Q("hudInfo");
             _hudBottom = _app.Q("hudBottom");
+            _legend = _app.Q("legend");
             _message = _app.Q("message");
             _boardArea = _app.Q("boardArea");
             _solvedArea = _app.Q("solvedArea");
@@ -76,6 +77,7 @@ namespace PrismPulse.UI
             Text("playTitle", Strings.PlayTitle(info));
             Text("playSub", Strings.PlaySub(info));
             Text("playPar", Strings.Par(info.Par));
+            _legend.Query<Recipe>().ForEach(r => r.Symbols = _progress.Settings.ColorSymbols);
             ShowLesson(null);
             ClearOffer();
             FillPlay(info);

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
 using PrismPulse.Board;
+using PrismPulse.Core.Light;
 using PrismPulse.Core.Puzzle;
 using PrismPulse.Meta;
 using PrismPulse.UI;
@@ -15,7 +16,7 @@ namespace PrismPulse.App.Tests
     {
         private TouchRig _rig;
 
-        [TearDown] public void TearDown() => _rig.Stop();
+        [TearDown] public void TearDown() { _rig?.Stop(); _rig = null; }
 
         private object Board(string field) => typeof(BoardView).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Object.FindAnyObjectByType<BoardView>());
 
@@ -59,6 +60,13 @@ namespace PrismPulse.App.Tests
             TouchRig.Raise(_rig.Ui, "NextPressed");
             yield return TouchRig.Until(() => _rig.Session.Level.Number == 4, "level 4");
             Assert.AreEqual(MarkFocus.None, (MarkFocus)Board("_focus"), "only the lesson has brighter marks");
+        }
+
+        [Test]
+        public void TheLegendHasTheColoursOfTheBoard()
+        {
+            for (int i = 1; i < 8; i++)
+                Assert.Less(Vector4.Distance(Palette.Display((LightColor)i), Recipe.Shown((LightColor)i)), 0.01f, ((LightColor)i).ToString());
         }
 
         [UnityTest]

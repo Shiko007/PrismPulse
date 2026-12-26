@@ -280,6 +280,10 @@ namespace PrismPulse.UI
                 area.style.paddingBottom = bottom;
             }
 
+            // The colour legend stands over the board, or in the left column in landscape.
+            var above = _landscape ? _hudInfo : _hudInfo.parent;
+            if (_legend.parent != above) above.Insert(_landscape ? above.childCount : above.IndexOf(_hudInfo) + 1, _legend);
+
             // The message belongs near the thumb: above the buttons, or in the left column in landscape.
             var parent = _landscape ? _hudInfo : _hudBottom;
             if (_message.parent != parent) parent.Insert(_landscape ? parent.childCount : 0, _message);

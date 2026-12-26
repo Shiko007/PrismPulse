@@ -102,6 +102,12 @@
             <ui:VisualElement class="row"><ui:Label name="playMoves" class="hud-moves" /><ui:Label name="playMovesWord" class="hud-par" /><ui:Label name="playPar" class="hud-par" /></ui:VisualElement>
           </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="legend" class="legend" picking-mode="Ignore">
+          <p:Recipe result="Yellow" />
+          <p:Recipe result="Magenta" />
+          <p:Recipe result="Cyan" />
+          <p:Recipe result="White" />
+        </ui:VisualElement>
         <ui:VisualElement name="boardArea" class="board-area" />
         <ui:VisualElement name="hudBottom" class="hud-bottom">
           <ui:VisualElement name="message" class="message">

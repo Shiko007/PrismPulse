@@ -166,6 +166,9 @@
 /* Play */
 .board-area { flex-grow: 1; }
 .hud-info { flex-direction: row; align-items: center; justify-content: space-between; height: 56px; flex-shrink: 0; margin: 0 -8px; }
+/* Which lights make which colour */
+.legend { flex-direction: row; justify-content: center; align-items: center; flex-shrink: 0; height: 38px; margin: 2px 0 4px 0; }
+.recipe { width: 74px; height: 31px; margin: 0 4px; flex-shrink: 0; }
 .hud-back { margin-right: 68px; }
 .hud-names { align-items: center; }
 .hud-title { font-size: 20px; -unity-font-definition: var(--medium); }
@@ -281,9 +284,11 @@
 .landscape .hud-moves, .landscape .hud-par { font-size: 14px; }
 .landscape .hud-crystals { margin-bottom: 4px; }
 .landscape .hud-bottom { width: 84px; justify-content: center; align-self: stretch; }
+.landscape .legend { width: 176px; height: 60px; margin: 5px 0 0 -6px; flex-wrap: wrap; justify-content: flex-start; align-content: flex-start; }
+.landscape .recipe { height: 29px; margin: 0 10px 1px 0; }
 .landscape .controls { flex-direction: column; height: auto; }
 .landscape .control { flex-grow: 0; flex-basis: auto; height: 76px; }
-.landscape .message { position: absolute; left: 0; right: 0; bottom: 0; top: 170px; height: auto; margin: 0; justify-content: flex-end; }
+.landscape .message { position: absolute; left: 0; right: 0; bottom: 0; top: 246px; height: auto; margin: 0; justify-content: flex-end; }
 .landscape .lesson { -unity-text-align: lower-left; margin: 0; bottom: 4px; }
 .landscape .offer { top: auto; flex-direction: column; align-items: stretch; padding: 12px; }
 .landscape .offer-icon { display: none; }
