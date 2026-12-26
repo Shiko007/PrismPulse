@@ -1,4 +1,4 @@
-using System;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using PrismPulse.Meta;
@@ -83,6 +83,22 @@ namespace PrismPulse.Tests
             for (int i = 0; i < 60; i++) d.Moved(0);
             d.Finished();
             Assert.AreEqual(HelpOffer.None, Wait(d, 600));
+        }
+
+        [Test]
+        public void EveryTeachingLevelHasItsOwnLine()
+        {
+            const string levels = "Assets/_Game/Resources/Levels";
+            var folder = new DirectoryInfo(Directory.GetCurrentDirectory());
+            while (folder != null && !Directory.Exists(Path.Combine(folder.FullName, levels))) folder = folder.Parent;
+            if (folder == null) Assert.Ignore("No level files here");
+            foreach (string file in Directory.GetFiles(Path.Combine(folder.FullName, levels), "chapter*.txt"))
+                foreach (string line in File.ReadAllLines(file))
+                {
+                    var fields = line.Split('|');
+                    if (fields.Length < 4 || !fields[3].StartsWith("teach:")) continue;
+                    Assert.IsTrue(ChapterCatalog.HasLesson(fields[3]), fields[0] + " has no lesson for " + fields[3]);
+                }
         }
 
         [Test]

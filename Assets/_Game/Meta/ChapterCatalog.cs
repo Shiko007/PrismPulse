@@ -142,19 +142,31 @@ namespace PrismPulse.Meta
 
         private static readonly Dictionary<string, string> Lessons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["teach:mirror"] = "Tap a mirror to turn it. Guide the light to the crystal.",
+            ["teach:turn"] = "Tap the mirror to turn it. Send the light to the crystal.",
+            ["teach:mirror"] = "A mirror turns light around a corner. Two mirrors, two corners.",
+            ["teach:path"] = "Follow the light from the lamp, one mirror at a time.",
+            ["teach:choice"] = "You don't need every mirror here. Undo and restart are free, so try things out.",
             ["teach:undo"] = "Undo and restart are free. Try things out.",
             ["teach:color"] = "A crystal lights up only when it gets exactly its own colour.",
             ["teach:splitter"] = "This glass is half a mirror: light goes through and turns, both at once.",
-            ["teach:mix"] = "Colours that meet in a crystal add up. Red and blue make magenta.",
+            ["teach:branches"] = "Each half of the light needs its own way to a crystal.",
+            ["teach:mixing"] = "Colours that meet in a crystal add up. Red and blue make magenta.",
             ["teach:lamp"] = "A lamp on a round mount turns too. Tap it.",
-            ["teach:filter"] = "Coloured glass lets only its own colour through.",
-            ["teach:carry"] = "Drag a piece from its glowing ring to another ring.",
-            ["teach:prism"] = "A prism splits white light into red, green and blue. It also joins them again.",
+            ["teach:filter"] = "Coloured glass lets only its own colour through. White light holds them all.",
+            ["teach:filter-mix"] = "Split the white light, colour each part, and bring the parts together again.",
+            ["teach:carry"] = "Drag the piece from its glowing ring to the other ring.",
+            ["teach:swap"] = "Drag a piece onto another one and they change places.",
+            ["teach:prism"] = "A prism opens white light into red, green and blue.",
+            ["teach:prism-join"] = "A prism also works backwards: red, green and blue become white.",
             ["teach:dichroic"] = "A colour mirror reflects its own colour and lets the others pass.",
-            ["teach:wedge"] = "A wedge bends light to the diagonal, and back again.",
-            ["teach:flatmirror"] = "A flat mirror sends a diagonal beam back at an angle.",
+            ["teach:dichroic-chain"] = "What one colour mirror lets through, the next one can sort again.",
+            ["teach:wedge"] = "A wedge bends light onto the diagonal.",
+            ["teach:diagonal"] = "A flat mirror sends diagonal light back like a ball from a wall.",
+            ["teach:flatmirror"] = "A flat mirror sends diagonal light back like a ball from a wall.",
             ["teach:fiber"] = "Light that enters one end of a fibre leaves at its other end.",
+            ["teach:fiber-ends"] = "Turn one end of the fibre to catch the light, and the other end to aim it.",
+            ["teach:spectrum"] = "Open the white light with the prism, then guide each colour on its own.",
+            ["teach:journey"] = "Everything works together now. Follow one colour at a time.",
             ["teach:wall"] = "Dark blocks stop the light. Find a way around them."
         };
 
@@ -162,9 +174,12 @@ namespace PrismPulse.Meta
         {
             ["teach:source"] = "teach:lamp", ["teach:lamps"] = "teach:lamp", ["teach:turnlamp"] = "teach:lamp",
             ["teach:colour"] = "teach:color", ["teach:target"] = "teach:color",
-            ["teach:mixing"] = "teach:mix", ["teach:merge"] = "teach:mix",
+            ["teach:mix"] = "teach:mixing", ["teach:merge"] = "teach:mixing",
             ["teach:fibre"] = "teach:fiber", ["teach:socket"] = "teach:carry", ["teach:flat"] = "teach:flatmirror"
         };
+
+        /// <summary>True if this tag has a line of its own. The tests check it for every level file.</summary>
+        public static bool HasLesson(string tag) => tag != null && (Lessons.ContainsKey(tag) || Aliases.ContainsKey(tag));
 
         /// <summary>
         /// The one-line lesson for a level tag, or "" if the level teaches nothing. A teaching tag that is not known
