@@ -33,6 +33,7 @@ namespace PrismPulse.App.Tests
 
         private InputSettings.BackgroundBehavior _background;
         private InputSettings.EditorInputBehaviorInPlayMode _editor;
+        private readonly int _frameRate = Application.targetFrameRate;
 
         public PuzzleSession Session => Game.Session;
         private VisualElement Root => Ui.GetComponent<UIDocument>().rootVisualElement;
@@ -82,6 +83,7 @@ namespace PrismPulse.App.Tests
             InputSystem.settings.backgroundBehavior = _background;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editor;
             Time.captureDeltaTime = 0;
+            Application.targetFrameRate = _frameRate;
             Directory.Delete(Path.GetDirectoryName(Save), true);
         }
 
