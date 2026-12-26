@@ -49,6 +49,12 @@ namespace PrismPulse.Board.Editor
                 Shot("growing", Phone, Bars, 7, Optics(), s => Run(0.72f));
                 Shot("burst", Phone, Bars, 7, Optics(), s => Run(1.12f));
                 Shot("solved-wave", Phone, Bars, 9, Optics(), s => { Run(2); _view.PlaySolved(null); Run(0.5f); });
+                for (int c = 1; c <= 10; c++)
+                {
+                    var levels = LevelCodec.ReadAll(Resources.Load<TextAsset>($"Levels/chapter{c:00}").text);
+                    Shot($"level-{c:00}-20", Phone, Bars, c, levels[Mathf.Min(19, levels.Count - 1)], s => Run(2));
+                    Shot($"level-{c:00}-36", Phone, Bars, c, Solved(levels[levels.Count - 1]), s => Run(2));
+                }
                 Monument("monument-phone", Phone, new Rect(0.05f, 0.35f, 0.9f, 0.5f), 10, 7, 3, 1.35f);
                 Monument("monument-wide", Wide, new Rect(0.0f, 0.05f, 0.5f, 0.9f), 6, 12, 0, 2);
                 for (int c = 1; c <= 10; c++) Monument($"sculpture-{c:00}", new Vector2Int(590, 1278), new Rect(0.05f, 0.3f, 0.9f, 0.5f), c, 8, 0, 2);
@@ -132,7 +138,6 @@ namespace PrismPulse.Board.Editor
         private static void Save(RenderTexture target, string name)
         {
             _stage.Camera.Render();
-            if (Environment.GetEnvironmentVariable("TWICE") != null) { Run(0.02f); _stage.Camera.Render(); }
             var flat = new RenderTexture(target.width, target.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             Graphics.Blit(target, flat);
             RenderTexture.active = flat;
@@ -147,6 +152,13 @@ namespace PrismPulse.Board.Editor
         }
 
         // ---------------------------------------------------------------- demo boards
+
+        private static LevelData Solved(LevelData level)
+        {
+            var session = new PuzzleSession(level);
+            foreach (var move in level.Solution) session.TryMove(move);
+            return Level(session.Board);
+        }
 
         private static LevelData Level(BoardState board) => new LevelData { Id = "demo", Start = board, Solution = new Move[0] };
 
