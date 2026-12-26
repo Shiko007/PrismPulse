@@ -7,6 +7,9 @@ using UnityEngine;
 
 namespace PrismPulse.Board
 {
+    /// <summary>Which of the faint preview marks a lesson talks about.</summary>
+    public enum MarkFocus { None, Dots, Curves }
+
     /// <summary>
     /// Draws a puzzle and turns touches into move requests. It never changes the session: the App validates a
     /// requested move and then calls <see cref="Apply"/>.
@@ -18,7 +21,7 @@ namespace PrismPulse.Board
         [SerializeField] internal MeshRenderer _beamRenderer, _fxRenderer;
 
         private const float TileWave = 0.035f, LightAfterTurn = 0.09f, LightAfterCarry = 0.12f, EntranceLight = 0.45f;
-        private const float GuideGain = 0.06f, PreviewGain = 0.15f;
+        private const float GuideGain = 0.06f, PreviewGain = 0.15f, FocusGain = 3.5f;
         private const float WaveTime = 1.2f, BreakStart = 0.32f, BreakGap = 0.13f, BreakSpan = 0.65f, BreakRest = 0.5f, PerfectRest = 0.8f, SwellTime = 0.24f, SlowRate = 0.35f, ShakeFade = 6.5f, BreakShake = 0.07f, LastShake = 0.11f, PerfectShake = 0.15f, FinaleShake = 0.13f, FinaleStart = 0.42f, FinaleStep = 0.10f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
 
         /// <summary>The player asks for a move. Validate it, change the session, then call Apply. If Apply is not called, a dragged piece returns.</summary>
@@ -56,6 +59,7 @@ namespace PrismPulse.Board
         private PuzzleSession _session;
         private Rect _viewport = new Rect(0, 0, 1, 1);
         private int _pixelWidth, _pixelHeight, _themeVersion = -1;
+        private MarkFocus _focus;
         private bool _inputEnabled = true, _colorSymbols, _reducedMotion, _lightGuides = true;
 
         private float _shownAt;
@@ -100,6 +104,8 @@ namespace PrismPulse.Board
         public bool ColorSymbols { get => _colorSymbols; set { _colorSymbols = value; _fxDirty = true; } }
 
         /// <summary>Faint marks that show how mirrors bend light, and where light would go after one more tap.</summary>
+        /// <summary>The preview marks a lesson is about are drawn brighter. Every new puzzle starts without.</summary>
+        public MarkFocus Focus { get => _focus; set { _focus = value; _fxDirty = true; } }
         public bool LightGuides { get => _lightGuides; set { _lightGuides = value; _fxDirty = true; } }
 
         public bool ReducedMotion
@@ -182,6 +188,7 @@ namespace PrismPulse.Board
             _input.Cancel();
             _stage.SetTheme(chapter);
             _session = session;
+            _focus = MarkFocus.None;
             var board = session.Board;
             _finished = null;
             _solving = false;
@@ -846,7 +853,8 @@ namespace PrismPulse.Board
                 if (_session.Light.Arriving[i] == LightColor.None && cell.Kind != PieceKind.Source)
                 {
                     if (cell.Kind != PieceKind.Mirror && cell.Kind != PieceKind.Dichroic) continue;
-                    var tint = cell.Kind == PieceKind.Dichroic ? Palette.Light(cell.Color, GuideGain * 1.4f) : new Vector4(GuideGain, GuideGain, GuideGain * 1.15f, 1);
+                    float gain = GuideGain * (_focus == MarkFocus.Curves ? FocusGain : 1);
+                    var tint = cell.Kind == PieceKind.Dichroic ? Palette.Light(cell.Color, gain * 1.4f) : new Vector4(gain, gain, gain * 1.15f, 1);
                     _fx.Add(FxKind.Guide, piece.Ground + new Vector3(0, BeamLayer.Height + piece.Lift, 0), 0.5f, tint, 0, -Mathf.PI / 2 * cell.Rotation, start);
                 }
                 else if (board.CanTurn(i) && !_dragging) Previews(board, i, start);
@@ -868,7 +876,7 @@ namespace PrismPulse.Board
                 float length = steps * unit - (end >= 0 ? 0.38f : 0.25f);
                 var from = BoardSpace.Centre(board, cell) + new Vector3(0, BeamLayer.Height, 0);
                 way /= unit;
-                _fx.Strip(FxKind.Preview, from + way * 0.3f, from + way * length, 0.13f, Palette.Light(light, PreviewGain), length - 0.3f, start);
+                _fx.Strip(FxKind.Preview, from + way * 0.3f, from + way * length, 0.13f, Palette.Light(light, PreviewGain * (_focus == MarkFocus.Dots ? FocusGain : 1)), length - 0.3f, start);
             }
         }
 

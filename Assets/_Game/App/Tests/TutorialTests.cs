@@ -36,6 +36,7 @@ namespace PrismPulse.App.Tests
                 yield return TouchRig.Until(() => _rig.Ui.Screen == UiScreen.Play && _rig.Session.Level.Number == level && !_rig.Session.Solved, "level " + level);
                 yield return new WaitForSecondsRealtime(0.4f);
                 yield return _rig.Settle("start");
+                Assert.AreEqual(level == 2 ? MarkFocus.Dots : MarkFocus.None, (MarkFocus)Board("_focus"));
                 foreach (var move in _rig.Session.Level.Solution)
                 {
                     yield return Marked(move);
@@ -47,10 +48,38 @@ namespace PrismPulse.App.Tests
                 yield return new WaitForSecondsRealtime(0.4f);
                 TouchRig.Raise(_rig.Ui, "NextPressed");
             }
-            // The third lesson is for trying alone.
+            // The third lesson explains the curves and is for trying alone.
             yield return TouchRig.Until(() => _rig.Session.Level.Number == 3, "level 3");
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.IsFalse((bool)Board("_hasHint"));
+            StringAssert.Contains("curves", _rig.Find<Label>("lesson").text);
+            Assert.AreEqual(MarkFocus.Curves, (MarkFocus)Board("_focus"));
+            foreach (var move in _rig.Session.Level.Solution) TouchRig.Raise(Object.FindAnyObjectByType<BoardView>(), "MoveRequested", move);
+            yield return TouchRig.Until(() => _rig.Ui.Screen == UiScreen.Solved, "solved");
+            TouchRig.Raise(_rig.Ui, "NextPressed");
+            yield return TouchRig.Until(() => _rig.Session.Level.Number == 4, "level 4");
+            Assert.AreEqual(MarkFocus.None, (MarkFocus)Board("_focus"), "only the lesson has brighter marks");
+        }
+
+        [UnityTest]
+        public IEnumerator WithoutTheMarksNoLessonTalksAboutThem()
+        {
+            var p = new PlayerProgress();
+            p.RecordSolve(new LevelRef(1, 1), 1, 1);
+            p.Settings.LightGuides = false;
+            _rig = new TouchRig();
+            yield return _rig.Start(p, 1179, 2556);
+            for (int level = 2; level <= 3; level++)
+            {
+                TouchRig.Raise(_rig.Ui, "LevelChosen", new LevelRef(1, level));
+                yield return new WaitForSecondsRealtime(0.5f);
+                string line = _rig.Find<Label>("lesson").text.ToLowerInvariant();
+                Assert.AreNotEqual("", line);
+                StringAssert.DoesNotContain("dots", line);
+                StringAssert.DoesNotContain("curves", line);
+                foreach (var move in _rig.Session.Level.Solution) TouchRig.Raise(Object.FindAnyObjectByType<BoardView>(), "MoveRequested", move);
+                yield return TouchRig.Until(() => _rig.Ui.Screen == UiScreen.Solved, "solved");
+            }
         }
 
         [UnityTest]

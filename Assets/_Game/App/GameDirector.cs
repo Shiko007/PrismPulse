@@ -136,6 +136,7 @@ namespace PrismPulse.App
             var data = _campaign.Get(level);
             Begin(data, PlayInfo.ForLevel(level, data.Par, 0), level.Chapter);
             _ui.ShowLesson(_lesson = LessonFor(data));
+            _board.Focus = ChapterCatalog.ExplainsDots(data.Tag) ? MarkFocus.Dots : ChapterCatalog.ExplainsCurves(data.Tag) ? MarkFocus.Curves : MarkFocus.None;
             _guided = ChapterCatalog.IsGuided(data.Tag);
             Guide();
         }
@@ -146,7 +147,7 @@ namespace PrismPulse.App
             if (!_guided || _session == null || _session.Solved) return;
             var session = _session;
             int visit = _visit, moves = session.Moves;
-            string step = ChapterCatalog.Step(session.Level.Tag, moves);
+            string step = ChapterCatalog.Step(session.Level.Tag, moves, _progress.Settings.LightGuides);
             if (step != null) _ui.ShowLesson(_lesson = step);
             Move? move = null;
             try { move = await _maker.Hint(session.Board); }
@@ -155,9 +156,9 @@ namespace PrismPulse.App
             _board.ShowHint(move.Value);
         }
 
-        private static string LessonFor(LevelData level)
+        private string LessonFor(LevelData level)
         {
-            string line = ChapterCatalog.Lesson(level.Tag, level.Chapter);
+            string line = ChapterCatalog.Lesson(level.Tag, level.Chapter, _progress.Settings.LightGuides);
             return string.IsNullOrEmpty(line) ? null : line;
         }
 

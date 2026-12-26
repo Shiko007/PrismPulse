@@ -45,6 +45,7 @@ namespace PrismPulse.UI.Editor
             ("levels", (ui, p) => ui.ShowLevels(3)),
             ("levels-locked", (ui, p) => ui.ShowLevels(4)),
             ("play-lesson", (ui, p) => { ui.ShowPlay(Play(0, 0)); ui.ShowLesson(ChapterCatalog.Step("teach:prism", 0)); }),
+            ("play-marks", (ui, p) => { ui.ShowPlay(Play(0, 0)); ui.ShowLesson(ChapterCatalog.Lesson("teach:path", 1)); }),
             ("play-hint", (ui, p) => { ui.ShowPlay(Play(14, 3)); ui.OfferHint(); }),
             ("play-leave", (ui, p) => { ui.ShowPlay(Play(31, 2)); ui.OfferLeave(); }),
             ("solved", (ui, p) => Solve(ui, p, new LevelRef(3, 14), 11, 2)),

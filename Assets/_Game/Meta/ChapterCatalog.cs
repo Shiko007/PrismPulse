@@ -177,22 +177,41 @@ namespace PrismPulse.Meta
         private static readonly Dictionary<string, string[]> Steps = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["teach:turn"] = new[] { "Bring the light to the crystal. Tap the glowing mirror to turn it." },
-            ["teach:mirror"] = new[] { "Tap the glowing mirror. The faint dots show where its light will go.", "Good. Now the next mirror sends the light up to the crystal." },
+            ["teach:mirror"] = new[] { "The dots show where the light goes after your next tap. Tap the mirror.", "Good. Now the dots point up to the crystal. Tap this mirror too." },
             ["teach:mixing"] = new[] { "This crystal wants magenta: red and blue together. Bring the blue light in." },
             ["teach:filter"] = new[] { "New: coloured glass. Only its own colour gets through. Use the red glass." },
-            ["teach:carry"] = new[] { "New: this piece can move. Drag it from its ring to the other ring." },
+            ["teach:carry"] = new[] { "New: this piece can move. Drag it to the empty gear." },
             ["teach:prism"] = new[] { "New: a prism. It opens white light into red, green and blue. Tap it." },
             ["teach:dichroic"] = new[] { "New: a colour mirror. It turns its own colour, the others go straight on." },
             ["teach:wedge"] = new[] { "New: a wedge. It bends the light onto the diagonal." },
             ["teach:fiber"] = new[] { "New: a fibre. Light goes in at one end and comes out at the other." }
         };
 
+        // Lessons about the preview marks. Without the marks (a setting) the other lines are used.
+        private static readonly Dictionary<string, string> MarkLessons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["teach:path"] = "The curves show how a mirror will bend light. The dots show your next tap."
+        };
+        private static readonly Dictionary<string, string[]> StepsWithoutMarks = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["teach:mirror"] = new[] { "Tap the glowing mirror to send the light to the next one.", "Good. Now the next mirror sends the light up to the crystal." }
+        };
+
+        /// <summary>True if this lesson explains the dots: where light goes after the next tap.</summary>
+        public static bool ExplainsDots(string tag) => string.Equals(tag, "teach:mirror", StringComparison.OrdinalIgnoreCase);
+        /// <summary>True if this lesson explains the curves: how a mirror will bend light.</summary>
+        public static bool ExplainsCurves(string tag) => tag != null && MarkLessons.ContainsKey(tag);
+
         /// <summary>True if every move of this lesson is shown.</summary>
         public static bool IsGuided(string tag) => tag != null && Steps.ContainsKey(tag);
 
         /// <summary>What to do after this many moves of a guided lesson, or null.</summary>
-        public static string Step(string tag, int moves) =>
-            tag != null && Steps.TryGetValue(tag, out var lines) ? lines[Math.Min(Math.Max(0, moves), lines.Length - 1)] : null;
+        public static string Step(string tag, int moves, bool marks = true)
+        {
+            if (tag == null || !Steps.TryGetValue(tag, out var lines)) return null;
+            if (!marks && StepsWithoutMarks.TryGetValue(tag, out var plain)) lines = plain;
+            return lines[Math.Min(Math.Max(0, moves), lines.Length - 1)];
+        }
 
         private static readonly Dictionary<string, string> Aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -209,12 +228,13 @@ namespace PrismPulse.Meta
         /// The one-line lesson for a level tag, or "" if the level teaches nothing. A teaching tag that is not known
         /// falls back to the idea of its chapter.
         /// </summary>
-        public static string Lesson(string tag, int chapter = 0)
+        public static string Lesson(string tag, int chapter = 0, bool marks = true)
         {
             if (string.IsNullOrEmpty(tag)) return "";
             if (Notes.TryGetValue(tag, out string note)) return note;
             if (!tag.StartsWith("teach:", StringComparison.OrdinalIgnoreCase)) return "";
             if (Aliases.TryGetValue(tag, out string alias)) tag = alias;
+            if (marks && MarkLessons.TryGetValue(tag, out string about)) return about;
             if (Lessons.TryGetValue(tag, out string line)) return line;
             return chapter >= 1 && chapter <= All.Count ? Get(chapter).Line : "";
         }
