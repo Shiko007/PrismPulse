@@ -1,0 +1,170 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 287c26e744cee4e1fa85924163dd407d, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: PrismPulse.Audio::PrismPulse.Audio.AudioLibrary
+  sounds:
+  - Id: 0
+    Variants:
+    - {fileID: 8300000, guid: dab4c807bfb574088a9e60caaf5e04ed, type: 3}
+    - {fileID: 8300000, guid: 4fec81fdbd81d433fa08b0e2c726e524, type: 3}
+    - {fileID: 8300000, guid: 117fb0157dc4043499e9c56ff521ea36, type: 3}
+    - {fileID: 8300000, guid: 4702080c1ec364d4583f7f29b22436c6, type: 3}
+    Volume: 0.8
+    JitterCents: 14
+    MinInterval: 0.04
+    MaxVoices: 3
+  - Id: 1
+    Variants:
+    - {fileID: 8300000, guid: 305e65c1a55e54cd68a8fb145f2e8572, type: 3}
+    - {fileID: 8300000, guid: 3c7f93ef51f494abf971aab601757dc3, type: 3}
+    Volume: 0.8
+    JitterCents: 8
+    MinInterval: 0.06
+    MaxVoices: 2
+  - Id: 2
+    Variants:
+    - {fileID: 8300000, guid: 2d5993bea3ed24fba9d189c48f2f0797, type: 3}
+    - {fileID: 8300000, guid: 2f2d609d61e1f40daad637f9869e58e2, type: 3}
+    - {fileID: 8300000, guid: 0d83d1b646fbc4244a5e409bbad6b81f, type: 3}
+    Volume: 0.85
+    JitterCents: 8
+    MinInterval: 0.06
+    MaxVoices: 2
+  - Id: 3
+    Variants:
+    - {fileID: 8300000, guid: f72d383241eb2478b9a3ca2b57f282ec, type: 3}
+    - {fileID: 8300000, guid: 1cb3445fb5a1b4fedba57f66ae36e28d, type: 3}
+    Volume: 0.8
+    JitterCents: 25
+    MinInterval: 0.12
+    MaxVoices: 1
+  - Id: 4
+    Variants:
+    - {fileID: 8300000, guid: bdf490360f8d545f2adf769b7f846ba3, type: 3}
+    - {fileID: 8300000, guid: 4a67353bf0fd64fc1870025086e0f42d, type: 3}
+    Volume: 0.8
+    JitterCents: 6
+    MinInterval: 0.05
+    MaxVoices: 2
+  - Id: 5
+    Variants:
+    - {fileID: 8300000, guid: 0f681beaf82c84e09aaebe0089ea310a, type: 3}
+    - {fileID: 8300000, guid: 4cf9334dc788b4502896ac875cff5e6f, type: 3}
+    - {fileID: 8300000, guid: 6cabd23747ef943608d7ae261dc4537c, type: 3}
+    Volume: 0.65
+    JitterCents: 0
+    MinInterval: 0.14
+    MaxVoices: 2
+  - Id: 6
+    Variants:
+    - {fileID: 8300000, guid: ab14a4a67ce2f48769361be644d94826, type: 3}
+    - {fileID: 8300000, guid: 664bbaf1de9604542a2c0710501682dc, type: 3}
+    Volume: 0.7
+    JitterCents: 0
+    MinInterval: 0.2
+    MaxVoices: 1
+  - Id: 7
+    Variants:
+    - {fileID: 8300000, guid: 0f4eea5a965ad4f9c8739b7000e621aa, type: 3}
+    - {fileID: 8300000, guid: b224c23ef430a46c49d2454e4c6d66fd, type: 3}
+    Volume: 0.7
+    JitterCents: 0
+    MinInterval: 0.2
+    MaxVoices: 1
+  - Id: 8
+    Variants:
+    - {fileID: 8300000, guid: 713841a61a13f48d89db8e28415d42f8, type: 3}
+    - {fileID: 8300000, guid: ace7f36c9ab074c688421a7a21db8078, type: 3}
+    - {fileID: 8300000, guid: f3ed9ad9874b14890a401a5dcda0a2db, type: 3}
+    - {fileID: 8300000, guid: ed3ab59c52e444b26b5e668b40737bbb, type: 3}
+    - {fileID: 8300000, guid: 25ec299ceb14a45cf932668f0cf7c4c3, type: 3}
+    - {fileID: 8300000, guid: 79f14a00d029440cbb4e78d852aabe0c, type: 3}
+    - {fileID: 8300000, guid: 2de661d239fee4518bb89c09a006c9f3, type: 3}
+    - {fileID: 8300000, guid: 755875f66568c43e895d5e5c147117d5, type: 3}
+    Volume: 0.8
+    JitterCents: 0
+    MinInterval: 0
+    MaxVoices: 5
+  - Id: 9
+    Variants:
+    - {fileID: 8300000, guid: 0056e01092af744418c46e85c1892cd7, type: 3}
+    - {fileID: 8300000, guid: 28cd2d22924d44ebd9b0dfa9c825d504, type: 3}
+    Volume: 0.65
+    JitterCents: 0
+    MinInterval: 0.18
+    MaxVoices: 1
+  - Id: 10
+    Variants:
+    - {fileID: 8300000, guid: 4b285cf5a51d442c5b4748b4779fcbc2, type: 3}
+    Volume: 0.85
+    JitterCents: 0
+    MinInterval: 0.5
+    MaxVoices: 1
+  - Id: 11
+    Variants:
+    - {fileID: 8300000, guid: f125c0007063d4c55b5e10c6665ba0d8, type: 3}
+    - {fileID: 8300000, guid: 0c320c4ac86a84533a6d857dfcc87a7e, type: 3}
+    - {fileID: 8300000, guid: 2af29f1325c964125b04a9d9f7dcb111, type: 3}
+    Volume: 0.9
+    JitterCents: 0
+    MinInterval: 0.1
+    MaxVoices: 3
+  - Id: 12
+    Variants:
+    - {fileID: 8300000, guid: e69a1d3b9c73b4d788345aded9840e9d, type: 3}
+    Volume: 0.9
+    JitterCents: 0
+    MinInterval: 0.3
+    MaxVoices: 1
+  - Id: 13
+    Variants:
+    - {fileID: 8300000, guid: 468c6040e278143e081d92363233a888, type: 3}
+    Volume: 0.85
+    JitterCents: 0
+    MinInterval: 0.3
+    MaxVoices: 1
+  - Id: 14
+    Variants:
+    - {fileID: 8300000, guid: bc2db707388504929a39ccd846b21ebc, type: 3}
+    - {fileID: 8300000, guid: d775f7d213ea143a5a5541fe02f53060, type: 3}
+    Volume: 0.7
+    JitterCents: 8
+    MinInterval: 0.04
+    MaxVoices: 2
+  - Id: 15
+    Variants:
+    - {fileID: 8300000, guid: 3dd249d1ad4894e47aea53fbd390d681, type: 3}
+    Volume: 0.7
+    JitterCents: 8
+    MinInterval: 0.04
+    MaxVoices: 2
+  - Id: 16
+    Variants:
+    - {fileID: 8300000, guid: 40fe5e83584f04c089dd6b7fd4feb741, type: 3}
+    Volume: 0.85
+    JitterCents: 0
+    MinInterval: 1
+    MaxVoices: 1
+  music:
+  - {fileID: 8300000, guid: f0496ed6834d44a2d8637e2fd50095ce, type: 3}
+  - {fileID: 8300000, guid: 99db3756076b24848a66246534cdd675, type: 3}
+  - {fileID: 8300000, guid: 12f2f7f7680aa4da4a712d56e63af041, type: 3}
+  - {fileID: 8300000, guid: 06923990e58824ac6b8c24c02a62ac18, type: 3}
+  - {fileID: 8300000, guid: ba78fe92581dc4e5c80768c2ade7d6a7, type: 3}
+  - {fileID: 8300000, guid: 6e4151f1d76d5453a9e1ae049eaf834f, type: 3}
+  - {fileID: 8300000, guid: f9197b7c78b5745a79eeea75a1fffcf5, type: 3}
+  - {fileID: 8300000, guid: 477ae81120e7948d4bce401814e99a7f, type: 3}
+  - {fileID: 8300000, guid: 9e2ff1d69a17e47449f0f2d5a69ece84, type: 3}
+  - {fileID: 8300000, guid: 0b618b00861114aa3ae135db607a8a5d, type: 3}
+  - {fileID: 8300000, guid: d9c24ce72de474abc9614bf3ddb4b642, type: 3}
+  musicLevel: 1
