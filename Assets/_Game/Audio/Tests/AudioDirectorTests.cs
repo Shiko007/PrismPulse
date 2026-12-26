@@ -85,8 +85,9 @@ namespace PrismPulse.Audio.Tests
             _director.PlayMusic(1);
             yield return null;
             _director.PlayMusic(2);
-            yield return null;
+            // Checked before the next frame: a long one can rightly end the piece that had only just begun to fade in.
             Assert.That(Music.Count(m => m.clip != null), Is.EqualTo(3), "nothing is cut off");
+            yield return null;
             _director.PlayMusic(1);
             yield return new WaitForSecondsRealtime(3.5f);
             var left = Music.Where(m => m.clip != null).ToArray();
