@@ -1,0 +1,1 @@
+{ "name": "PrismPulse.Meta", "rootNamespace": "PrismPulse.Meta", "references": ["PrismPulse.Core"], "noEngineReferences": true, "autoReferenced": true }

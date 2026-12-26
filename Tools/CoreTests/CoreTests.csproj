@@ -3,6 +3,7 @@
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><RollForward>Major</RollForward><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/_Game/Core/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Meta/**/*.cs" />
     <Compile Include="../../Assets/_Game/Tests/EditMode/**/*.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
     <PackageReference Include="NUnit" Version="3.14.0" />

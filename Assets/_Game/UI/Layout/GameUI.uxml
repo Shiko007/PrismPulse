@@ -1,0 +1,227 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:p="PrismPulse.UI">
+  <ui:Style src="GameUI.uss" />
+  <ui:Style src="Accents.uss" />
+  <ui:VisualElement name="app" class="app ch-1 portrait">
+
+    <ui:VisualElement name="home" class="screen">
+      <p:Fade class="home-fade-top" from-top="true" />
+      <p:Fade class="home-fade-bottom" />
+      <ui:VisualElement class="safe">
+        <ui:VisualElement name="homeArea" class="home-area" />
+        <ui:VisualElement class="home-top">
+          <ui:Button name="homeStories" class="icon-button"><p:Icon kind="Book" /><ui:VisualElement name="homeStoriesDot" class="dot" /></ui:Button>
+          <ui:Label name="homeTitle" class="home-title" />
+          <ui:Button name="homeSettings" class="icon-button"><p:Icon kind="Settings" /></ui:Button>
+        </ui:VisualElement>
+        <ui:VisualElement class="home-space" />
+        <ui:VisualElement class="home-bottom">
+          <p:Pips name="homeShards" class="home-shards accent" count="12" shape="Shard" />
+          <ui:Label name="homeGoal" class="home-goal" />
+          <ui:Button name="homePlay" class="primary home-play">
+            <ui:Label name="homePlayText" class="primary-text" />
+            <ui:Label name="homePlaySub" class="primary-sub" />
+          </ui:Button>
+          <ui:VisualElement class="row home-tiles">
+            <ui:Button name="homeChapters" class="tile"><p:Icon kind="Grid" class="tile-icon" /><ui:Label name="homeChaptersText" class="tile-text" /><ui:Label name="homeChaptersSub" class="tile-sub" /></ui:Button>
+            <ui:Button name="homeDaily" class="tile"><p:Icon kind="Calendar" class="tile-icon" /><ui:Label name="homeDailyText" class="tile-text" /><ui:Label name="homeDailySub" class="tile-sub" /></ui:Button>
+            <ui:Button name="homeEndless" class="tile tile-last"><p:Icon kind="Endless" class="tile-icon" /><ui:Label name="homeEndlessText" class="tile-text" /><ui:Label name="homeEndlessSub" class="tile-sub" /></ui:Button>
+          </ui:VisualElement>
+        </ui:VisualElement>
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="chapters" class="screen solid">
+      <ui:VisualElement class="safe">
+        <ui:VisualElement class="header">
+          <ui:Button name="chaptersBack" class="icon-button"><p:Icon kind="Back" /></ui:Button>
+          <ui:Label name="chaptersTitle" class="header-title" />
+          <ui:VisualElement class="header-side" />
+        </ui:VisualElement>
+        <ui:ScrollView name="chaptersList" class="scroll" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden" />
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="levels" class="screen solid">
+      <ui:VisualElement class="safe">
+        <ui:VisualElement class="header">
+          <ui:Button name="levelsBack" class="icon-button"><p:Icon kind="Back" /></ui:Button>
+          <ui:Label name="levelsNumber" class="header-title" />
+          <ui:Button name="levelsSettings" class="icon-button"><p:Icon kind="Settings" /></ui:Button>
+        </ui:VisualElement>
+        <ui:VisualElement name="levelsBody" class="levels-body">
+          <ui:VisualElement class="levels-info">
+            <ui:VisualElement class="row levels-heading">
+              <ui:Button name="levelsPrevious" class="icon-button"><p:Icon kind="Back" /></ui:Button>
+              <ui:VisualElement class="levels-names">
+                <ui:Label name="levelsName" class="levels-name accent" />
+                <ui:Label name="levelsLine" class="levels-line" />
+              </ui:VisualElement>
+              <ui:Button name="levelsNext" class="icon-button"><p:Icon kind="Forward" /></ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement name="levelsProgress" class="levels-progress">
+              <ui:VisualElement class="row stat-row">
+                <p:Pips name="levelsShards" class="stat-pips accent" count="12" shape="Shard" />
+                <ui:Label name="levelsShardsText" class="stat-text" />
+              </ui:VisualElement>
+              <ui:VisualElement class="row stat-row">
+                <p:Pips name="levelsStories" class="stat-pips stat-stories accent" count="6" shape="Card" />
+                <ui:Label name="levelsStoriesText" class="stat-text" />
+              </ui:VisualElement>
+              <ui:VisualElement class="row stat-row">
+                <ui:Label name="levelsGoal" class="levels-goal" />
+                <p:Icon kind="Star" class="star-small" />
+                <ui:Label name="levelsStars" class="stat-text" />
+              </ui:VisualElement>
+            </ui:VisualElement>
+          </ui:VisualElement>
+          <ui:VisualElement class="levels-main">
+            <ui:VisualElement name="levelsGrid" class="grid" />
+            <ui:VisualElement name="levelsLocked" class="locked-panel">
+              <p:Motif name="levelsMotif" class="locked-motif accent" />
+              <ui:Label name="levelsLockedText" class="locked-text" />
+              <ui:VisualElement class="bar"><ui:VisualElement name="levelsLockedBar" class="bar-fill" /></ui:VisualElement>
+              <ui:Label name="levelsLockedCount" class="locked-count" />
+              <ui:Button name="levelsGoTo" class="secondary" />
+            </ui:VisualElement>
+            <ui:Label name="levelsNote" class="levels-note" />
+          </ui:VisualElement>
+        </ui:VisualElement>
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="play" class="screen">
+      <ui:VisualElement class="safe hud">
+        <ui:VisualElement name="hudInfo" class="hud-info">
+          <ui:Button name="playBack" class="icon-button hud-back"><p:Icon kind="Back" /></ui:Button>
+          <ui:VisualElement class="hud-names">
+            <ui:Label name="playTitle" class="hud-title" />
+            <ui:Label name="playSub" class="hud-sub" />
+          </ui:VisualElement>
+          <ui:VisualElement class="hud-stats">
+            <ui:VisualElement class="row hud-crystals"><p:Icon kind="Crystal" class="hud-crystal accent" /><ui:Label name="playCrystals" class="hud-count" /></ui:VisualElement>
+            <ui:VisualElement class="row"><ui:Label name="playMoves" class="hud-moves" /><ui:Label name="playMovesWord" class="hud-par" /><ui:Label name="playPar" class="hud-par" /></ui:VisualElement>
+          </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="boardArea" class="board-area" />
+        <ui:VisualElement name="hudBottom" class="hud-bottom">
+          <ui:VisualElement name="message" class="message">
+            <ui:Label name="lesson" class="lesson" />
+            <ui:VisualElement name="offer" class="offer panel blocks">
+              <p:Icon name="offerIcon" kind="Hint" class="offer-icon accent" />
+              <ui:Label name="offerText" class="offer-text" />
+              <ui:Button name="offerYes" class="small-primary" />
+              <ui:Button name="offerNo" class="icon-button offer-no"><p:Icon kind="Close" class="icon-dim" /></ui:Button>
+            </ui:VisualElement>
+          </ui:VisualElement>
+          <ui:VisualElement class="controls panel blocks">
+            <ui:Button name="playUndo" class="control"><p:Icon kind="Undo" /><ui:Label name="playUndoText" class="control-text" /></ui:Button>
+            <ui:Button name="playRestart" class="control"><p:Icon kind="Restart" /><ui:Label name="playRestartText" class="control-text" /></ui:Button>
+            <ui:Button name="playHint" class="control"><p:Icon kind="Hint" /><ui:Label name="playHintText" class="control-text" /></ui:Button>
+          </ui:VisualElement>
+        </ui:VisualElement>
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="solved" class="screen">
+      <ui:VisualElement class="safe hud">
+        <ui:VisualElement name="solvedArea" class="board-area" />
+        <ui:VisualElement class="sheet panel blocks">
+          <ui:VisualElement class="row stars">
+            <p:Icon name="star1" kind="Star" class="star" />
+            <p:Icon name="star2" kind="Star" class="star star-middle" />
+            <p:Icon name="star3" kind="Star" class="star" />
+          </ui:VisualElement>
+          <ui:Label name="solvedTitle" class="sheet-title" />
+          <ui:Label name="solvedMoves" class="sheet-sub" />
+          <ui:VisualElement name="solvedGain" class="gain">
+            <p:Pips name="solvedShards" class="gain-pips accent" count="12" shape="Shard" />
+            <ui:Label name="solvedGainText" class="gain-text" />
+            <ui:Button name="solvedStory" class="story-found">
+              <p:Icon kind="Book" class="accent" /><ui:Label name="solvedStoryText" class="story-found-text" /><ui:Label name="solvedStoryRead" class="story-found-read accent" />
+            </ui:Button>
+            <ui:Label name="solvedGoal" class="gain-goal" />
+          </ui:VisualElement>
+          <ui:Button name="solvedNext" class="primary"><ui:Label name="solvedNextText" class="primary-text" /></ui:Button>
+          <ui:VisualElement class="row sheet-row">
+            <ui:Button name="solvedReplay" class="secondary half" />
+            <ui:Button name="solvedLevels" class="secondary half half-last" />
+          </ui:VisualElement>
+        </ui:VisualElement>
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="finished" class="screen">
+      <p:Fade class="home-fade-bottom" />
+      <ui:VisualElement class="safe hud">
+        <ui:VisualElement name="finishedArea" class="board-area" />
+        <ui:VisualElement class="sheet sheet-open">
+          <ui:Label name="finishedTitle" class="finished-title" />
+          <ui:Label name="finishedText" class="finished-text" />
+          <ui:Label name="finishedStats" class="sheet-sub accent" />
+          <ui:Button name="finishedNext" class="primary"><ui:Label name="finishedNextText" class="primary-text" /></ui:Button>
+          <ui:VisualElement class="row sheet-row">
+            <ui:Button name="finishedStories" class="secondary half" />
+            <ui:Button name="finishedHome" class="secondary half half-last" />
+          </ui:VisualElement>
+        </ui:VisualElement>
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="stories" class="screen solid">
+      <ui:VisualElement class="safe">
+        <ui:VisualElement class="header">
+          <ui:Button name="storiesBack" class="icon-button"><p:Icon kind="Back" /></ui:Button>
+          <ui:VisualElement class="header-names"><ui:Label name="storiesTitle" class="header-title" /><ui:Label name="storiesCount" class="header-sub" /></ui:VisualElement>
+          <ui:VisualElement class="header-side" />
+        </ui:VisualElement>
+        <ui:ScrollView name="storiesList" class="scroll" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden" />
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="daily" class="screen solid">
+      <ui:VisualElement class="safe">
+        <ui:VisualElement class="header">
+          <ui:Button name="dailyBack" class="icon-button"><p:Icon kind="Back" /></ui:Button>
+          <ui:Label name="dailyTitle" class="header-title" />
+          <ui:VisualElement class="header-side" />
+        </ui:VisualElement>
+        <ui:ScrollView class="scroll" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+          <ui:Label name="dailyNote" class="page-note" />
+          <ui:VisualElement name="dailyList" class="list" />
+        </ui:ScrollView>
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="settings" class="screen solid">
+      <ui:VisualElement class="safe">
+        <ui:VisualElement class="header">
+          <ui:Button name="settingsBack" class="icon-button"><p:Icon kind="Back" /></ui:Button>
+          <ui:Label name="settingsTitle" class="header-title" />
+          <ui:VisualElement class="header-side" />
+        </ui:VisualElement>
+        <ui:ScrollView class="scroll" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+          <ui:VisualElement class="list">
+            <ui:VisualElement class="setting panel"><ui:Label name="musicText" class="setting-name" /><ui:Slider name="music" class="volume" low-value="0" high-value="1" fill="true" /></ui:VisualElement>
+            <ui:VisualElement class="setting panel"><ui:Label name="soundText" class="setting-name" /><ui:Slider name="sound" class="volume" low-value="0" high-value="1" fill="true" /></ui:VisualElement>
+            <ui:Button name="haptics" class="setting panel"><ui:VisualElement class="setting-names"><ui:Label name="hapticsText" class="setting-name" /><ui:Label name="hapticsNote" class="setting-note" /></ui:VisualElement><ui:VisualElement class="switch"><ui:VisualElement class="knob" /></ui:VisualElement></ui:Button>
+            <ui:Button name="symbols" class="setting panel"><ui:VisualElement class="setting-names"><ui:Label name="symbolsText" class="setting-name" /><ui:Label name="symbolsNote" class="setting-note" /></ui:VisualElement><ui:VisualElement class="switch"><ui:VisualElement class="knob" /></ui:VisualElement></ui:Button>
+            <ui:Button name="motion" class="setting panel"><ui:VisualElement class="setting-names"><ui:Label name="motionText" class="setting-name" /><ui:Label name="motionNote" class="setting-note" /></ui:VisualElement><ui:VisualElement class="switch"><ui:VisualElement class="knob" /></ui:VisualElement></ui:Button>
+            <ui:Label name="credits" class="page-note credits" />
+          </ui:VisualElement>
+        </ui:ScrollView>
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="card" class="screen card-screen">
+      <ui:VisualElement class="safe card-safe">
+        <ui:VisualElement name="cardPanel" class="card">
+          <p:Motif name="cardMotif" class="card-motif accent" />
+          <ui:Label name="cardNumber" class="card-number accent" />
+          <ui:Label name="cardTitle" class="card-title" />
+          <ui:Label name="cardText" class="card-text" />
+          <ui:Button name="cardClose" class="secondary card-close" />
+        </ui:VisualElement>
+      </ui:VisualElement>
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>
