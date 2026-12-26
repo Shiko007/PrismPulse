@@ -12,12 +12,12 @@ namespace PrismPulse.Core.Puzzle
     /// Rows are split by "/", cells by spaces. A cell is "." (empty) or a kind letter, then in any order
     /// a rotation digit, a colour letter (r g b y m c w), "&amp;n" for a fibre pair, "*" if it may be turned,
     /// and "_" if it stands on a socket. A lone "_" is an empty socket.
-    /// Kinds: # wall, L lamp, T crystal, M mirror, I flat mirror, S splitter, G glass filter, P prism,
+    /// Kinds: # wall, L lamp, T crystal, M mirror, I flat mirror, G glass filter, P prism,
     /// D dichroic, B wedge (bends), O fibre. Solution moves: "t12" turns cell 12, "c3>15" carries 3 to 15.
     /// </summary>
     public static class LevelCodec
     {
-        private const string Kinds = ".#LTMISGPDBO";
+        private const string Kinds = ".#LTMI\0GPDBO"; // by PieceKind; 6 is not used
         private const string Colors = "-rgybmcw";
 
         public static string Write(LevelData level)

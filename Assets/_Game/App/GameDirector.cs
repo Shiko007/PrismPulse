@@ -215,7 +215,7 @@ namespace PrismPulse.App
         private void OnMove(Move move)
         {
             if (_session == null) return;
-            int split = Count(PieceKind.Splitter, PieceKind.Prism), mixed = Mixed();
+            int split = LitPrisms(), mixed = Mixed();
             if (!_session.TryMove(move)) { _audio.Play(Sfx.Blocked); return; }
 
             _hinting = false;
@@ -223,7 +223,7 @@ namespace PrismPulse.App
             _audio.Play(move.Kind == MoveKind.Turn ? Sfx.Turn : Sfx.Drop);
             _haptics.Light();
             if (Mixed() > mixed) _audio.Play(Sfx.Merge);
-            else if (Count(PieceKind.Splitter, PieceKind.Prism) > split) _audio.Play(Sfx.Split);
+            else if (LitPrisms() > split) _audio.Play(Sfx.Split);
 
             _struggle.Moved(_session.Light.LitTargets);
             Refresh();
@@ -333,13 +333,13 @@ namespace PrismPulse.App
             });
         }
 
-        // How many split points carry light, and how many pieces send out mixed colours. Only used to choose a sound.
-        private int Count(PieceKind a, PieceKind b)
+        // How many prisms carry light, and how many pieces send out mixed colours. Only used to choose a sound.
+        private int LitPrisms()
         {
             int n = 0;
             var cells = _session.Board.Cells;
             for (int i = 0; i < cells.Length; i++)
-                if ((cells[i].Kind == a || cells[i].Kind == b) && _session.Light.Arriving[i] != LightColor.None) n++;
+                if (cells[i].Kind == PieceKind.Prism && _session.Light.Arriving[i] != LightColor.None) n++;
             return n;
         }
 

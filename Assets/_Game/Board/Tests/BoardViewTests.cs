@@ -56,7 +56,7 @@ namespace PrismPulse.Board.Tests
             b.Cells[b.Index(0, height - 1)] = new Cell { Kind = PieceKind.Source, Color = LightColor.Red };
             b.Cells[b.Index(0, 1)] = new Cell { Kind = PieceKind.Mirror, Rotation = 1, CanTurn = true };
             b.Cells[b.Index(3, 1)] = new Cell { Kind = PieceKind.Target, Color = LightColor.Red };
-            b.Cells[b.Index(2, 3)] = new Cell { Kind = PieceKind.Splitter, CanTurn = true };
+            b.Cells[b.Index(2, 3)] = new Cell { Kind = PieceKind.Prism, CanTurn = true };
             b.Sockets[b.Index(2, 3)] = b.Sockets[b.Index(4, 4)] = true;
             return new LevelData { Id = "test", Start = b, Par = 1, Solution = new[] { Move.Turn(b.Index(0, 1)) } };
         }
@@ -118,7 +118,7 @@ namespace PrismPulse.Board.Tests
             Assert.AreEqual(1, _moves.Count);
             Assert.AreEqual(MoveKind.Carry, _moves[0].Kind);
             Assert.AreEqual(Cell(4, 4), _moves[0].To);
-            Assert.AreEqual(PieceKind.Splitter, _session.Board.Cells[Cell(4, 4)].Kind);
+            Assert.AreEqual(PieceKind.Prism, _session.Board.Cells[Cell(4, 4)].Kind);
             yield return null;
         }
 
@@ -126,14 +126,14 @@ namespace PrismPulse.Board.Tests
         public IEnumerator RefusedAndCancelledDragsGoHome()
         {
             Show(Level());
-            var splitter = Find("Splitter");
-            var home = splitter.localPosition;
+            var prism = Find("Prism");
+            var home = prism.localPosition;
             _accept = false;
             _view.PointerDown(At(Cell(2, 3)), false);
             _view.PointerMove(At(Cell(4, 4)));
             _view.PointerUp(At(Cell(4, 4)));
             Step(1);
-            Assert.Less(Vector3.Distance(home, splitter.localPosition), 0.001f);
+            Assert.Less(Vector3.Distance(home, prism.localPosition), 0.001f);
 
             _moves.Clear();
             _view.PointerDown(At(Cell(2, 3)), false);
@@ -141,7 +141,7 @@ namespace PrismPulse.Board.Tests
             _view.PointerCancel();
             Step(1);
             Assert.AreEqual(0, _moves.Count);
-            Assert.Less(Vector3.Distance(home, splitter.localPosition), 0.001f);
+            Assert.Less(Vector3.Distance(home, prism.localPosition), 0.001f);
             yield return null;
         }
 
@@ -260,17 +260,17 @@ namespace PrismPulse.Board.Tests
         public IEnumerator RestartBringsCarriedPiecesBack()
         {
             Show(Level());
-            var splitter = Find("Splitter");
-            var home = splitter.localPosition;
+            var prism = Find("Prism");
+            var home = prism.localPosition;
             var move = Move.Carry(Cell(2, 3), Cell(4, 4));
             _session.TryMove(move);
             _view.Apply(move, false);
             Step(1);
-            Assert.Greater(Vector3.Distance(home, splitter.localPosition), 1);
+            Assert.Greater(Vector3.Distance(home, prism.localPosition), 1);
             _session.Restart();
             _view.Rebuild();
             Step(1);
-            Assert.Less(Vector3.Distance(home, splitter.localPosition), 0.001f);
+            Assert.Less(Vector3.Distance(home, prism.localPosition), 0.001f);
             yield return null;
         }
 

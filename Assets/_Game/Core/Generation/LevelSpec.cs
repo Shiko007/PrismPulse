@@ -66,15 +66,15 @@ namespace PrismPulse.Core.Generation
             Rng.Hash((ulong)(utcDate.Year * 10000 + utcDate.Month * 100 + utcDate.Day) ^ 0x5052_4953_4D44_4159UL);
 
         /// <summary>
-        /// The daily puzzle of a UTC date: a different optic every day of a nine-day round, medium to hard.
+        /// The daily puzzle of a UTC date: a different optic every day of an eight-day round, medium to hard.
         /// Any seed gives the same board; use <see cref="DailySeed"/> all the same.
         /// </summary>
         public static LevelSpec ForDaily(DateTime utcDate)
         {
             int day = (int)(utcDate.Date - new DateTime(2025, 1, 1)).TotalDays;
-            int round = day / 9, place = day % 9;
-            if (place < 0) { place += 9; round--; }
-            int[] themes = { 2, 6, 4, 8, 5, 7, 3, 9, 10 };
+            int round = day / 8, place = day % 8;
+            if (place < 0) { place += 8; round--; }
+            int[] themes = { 6, 4, 8, 5, 7, 3, 9, 10 };
             var good = SeedBank.Find(themes[place], 36, 60);
             int pick = good.Length == 0 ? -1 : good[(round % good.Length + good.Length) % good.Length];
             var spec = pick >= 0 ? SeedBank.Spec(pick) : Quick(ForTheme(themes[place], 40, new Rng(DailySeed(utcDate))));
@@ -90,7 +90,7 @@ namespace PrismPulse.Core.Generation
             if (step < 0) step = 0;
             int wave = step / 6, place = step % 6;
             int difficulty = Math.Min(28 + wave * 3 + place * 2 - (place == 5 ? 6 : 0), 62 - (place == 5 ? 6 : 0));
-            int theme = 2 + (step < 9 ? step : (step + step / 9 * 2) % 9);
+            int theme = 3 + (step + step / 8 * 3) % 8;
             var spec = Quick(ForTheme(theme, difficulty, new Rng(Rng.Hash((ulong)step + 77))));
             for (int slack = 3; slack <= 24 && (spec.Recipes == null || spec.Recipes.Length < 20); slack += 3)
                 spec.Recipes = SeedBank.Find(theme, difficulty - slack, difficulty + Math.Min(slack, 6));
@@ -103,6 +103,12 @@ namespace PrismPulse.Core.Generation
         /// <summary>Limits the work to what a phone does in well under a second.</summary>
         internal static LevelSpec Quick(LevelSpec spec)
         {
+            if (spec.Chapter == 3 || spec.Chapter == 8)
+            {
+                // Mixing and bent light alone seldom make a good puzzle in so little time.
+                Weight(spec, PieceKind.Prism, 20);
+                Weight(spec, PieceKind.Dichroic, 20);
+            }
             spec.Chapter = 0;
             // Very regular patterns need a longer search than a phone should do.
             if (spec.Layout == LevelLayout.Columns || spec.Layout == LevelLayout.Rows) spec.Layout = LevelLayout.Free;
@@ -117,7 +123,7 @@ namespace PrismPulse.Core.Generation
         /// <summary>Tried and tested seeds to choose from (indices into <see cref="SeedBank"/>), or null.</summary>
         internal int[] Recipes;
 
-        /// <summary>A spec in the style of a chapter (1 to 10) for a wanted difficulty.</summary>
+        /// <summary>A spec about one idea (1 and 3 to 10) for a wanted difficulty.</summary>
         public static LevelSpec ForTheme(int chapter, int difficulty, Rng rng)
         {
             var s = new LevelSpec { Chapter = chapter, Difficulty = difficulty };
@@ -157,23 +163,13 @@ namespace PrismPulse.Core.Generation
 
             switch (chapter)
             {
-                case 1:
+                case 1: case 2: // 2 is not used any more
                     // One lamp first; later two or three, each crystal with its own lamp's colour.
                     s.LampColors = difficulty >= 26 && rng.Chance(75) ? primaries : new[] { one[rng.Below(one.Length)] };
                     s.MaxLamps = s.MaxTargets = difficulty < 24 ? 1 : 2 + rng.Below(difficulty > 32 ? 2 : 1);
                     s.MinLamps = s.MinTargets = s.MaxLamps;
                     s.PureColors = true;
                     s.Required = new[] { PieceKind.Mirror };
-                    break;
-                case 2:
-                    s.LampColors = new[] { one[rng.Below(one.Length)] };
-                    s.MaxLamps = 1 + rng.Below(difficulty > 30 ? 2 : 1);
-                    s.PureColors = true;
-                    if (s.MaxLamps > 1 && rng.Chance(60)) s.LampColors = primaries;
-                    s.MinTargets = 2;
-                    s.MaxTargets = 3 + rng.Below(2);
-                    s.Required = new[] { PieceKind.Splitter };
-                    Weight(s, PieceKind.Splitter, 30);
                     break;
                 case 3:
                     s.LampColors = primaries;
@@ -183,28 +179,29 @@ namespace PrismPulse.Core.Generation
                     s.MaxTargets = 3;
                     s.RequireMixing = true;
                     s.LampsTurnPercent = 45;
-                    Weight(s, PieceKind.Splitter, 22);
+                    Weight(s, PieceKind.Filter, 10);
                     break;
                 case 4:
                     s.LampColors = rich;
-                    s.MaxLamps = 2;
-                    s.MinTargets = 2;
-                    s.MaxTargets = 4;
+                    s.MinLamps = 1 + rng.Below(2);
+                    s.MaxLamps = 3;
+                    s.MinTargets = s.MinLamps;
+                    s.MaxTargets = 3;
                     s.LampsTurnPercent = 20;
                     s.Required = new[] { PieceKind.Filter };
                     Weight(s, PieceKind.Filter, 30);
-                    Weight(s, PieceKind.Splitter, 26);
+                    Weight(s, PieceKind.Dichroic, 12);
                     break;
                 case 5:
                     s.LampColors = rng.Chance(50) ? primaries : rich;
-                    s.MinLamps = 1 + rng.Below(2);
-                    s.MaxLamps = 2;
-                    s.MinTargets = 2;
+                    s.MinLamps = 2;
+                    s.MaxLamps = 3;
+                    s.MinTargets = 1 + rng.Below(2);
                     s.MaxTargets = 3;
                     s.RequireCarry = true;
                     s.MaxSockets = 3 + Math.Min(4, difficulty / 15);
                     Weight(s, PieceKind.Filter, 20);
-                    Weight(s, PieceKind.Splitter, 24);
+                    Weight(s, PieceKind.Prism, 10);
                     break;
                 case 6:
                     Optic(s, PieceKind.Prism, rich, rng);
@@ -222,7 +219,7 @@ namespace PrismPulse.Core.Generation
                     break;
                 default:
                 {
-                    Optic(s, PieceKind.Splitter, rich, rng);
+                    Optic(s, PieceKind.Prism, rich, rng);
                     s.Required = new PieceKind[0];
                     s.ExtraKinds = new[] { PieceKind.Prism, PieceKind.Dichroic, PieceKind.Wedge, PieceKind.Fiber };
                     s.MinExtraKinds = difficulty > 58 ? 3 : 2;
@@ -244,10 +241,10 @@ namespace PrismPulse.Core.Generation
             s.MaxTargets = 4;
             s.LampsTurnPercent = 15;
             s.Required = new[] { kind };
-            Weight(s, PieceKind.Splitter, 14);
             Weight(s, PieceKind.Filter, 10);
-            if (s.Chapter > 6) Weight(s, PieceKind.Prism, 8);
-            if (s.Chapter > 7) Weight(s, PieceKind.Dichroic, 8);
+            // These two make several beams out of one.
+            Weight(s, PieceKind.Prism, 12);
+            Weight(s, PieceKind.Dichroic, 10);
             Weight(s, kind, 40);
             if (rng.Chance(45))
             {

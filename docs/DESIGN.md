@@ -20,7 +20,7 @@ Each chapter keeps one idea in the spotlight.
 | # | Name | Spotlight | Real physics |
 |---|---|---|---|
 | 1 | First Light | Mirror | Reflection |
-| 2 | Two Ways | Splitter | Partial reflection |
+| 2 | Two Ways | One beam becomes many: prisms and colour mirrors | Dispersion, thin films |
 | 3 | Mixing | Several lamps, colours add up at a crystal, lamps that turn | Additive colour |
 | 4 | Stained Glass | Filter | Absorption |
 | 5 | Carry | Sockets and carried pieces | Light paths |
@@ -33,6 +33,7 @@ Each chapter keeps one idea in the spotlight.
 ### Difficulty (a decision by the owner: challenging, never "very easy")
 
 - The start is gentle (a later decision, after the first players found it too complicated): guided lessons, 3 to 6 pieces in chapter 1, slowly more until chapter 5.
+- There is no half mirror (a later decision by the owner: a piece that both reflects and passes the same light made the puzzles confusing).
 - From chapter 3 on no level is solved by simply following the beam from the lamp and tapping each piece until it points at the next.
 - It rises within and across chapters as a sawtooth: tension, then a slightly easier breather about every 6th level, never below the "easy" floor.
 - Levels must not feel the same: vary board size (5x5 up to 7x9, portrait shaped), lamps, targets, layout and symmetry.
@@ -66,7 +67,7 @@ Colours (sRGB): red FF3B4E, green 2EE66B, blue 3D7BFF, yellow FFD23D, magenta FF
 - Rotation r = `Quaternion.Euler(0, 90 * r, 0)` (clockwise from above). Models are authored at rotation 0 per `PieceKind`.
 - Beams run at y = 0.35 through cell centres. Pieces stay within 0.86 x 0.86 and under 0.8 high.
 - Every model's origin is at floor level in the cell centre, scale 1, identity rotation after import.
-- Models: `Assets/_Game/Art/Models/Pieces/<PieceKind>.fbx` (Wall, Source, Target, Mirror, FlatMirror, Splitter, Filter, Prism, Dichroic, Wedge, Fiber).
+- Models: `Assets/_Game/Art/Models/Pieces/<PieceKind>.fbx` (Wall, Source, Target, Mirror, FlatMirror, Filter, Prism, Dichroic, Wedge, Fiber).
   Optic only, no mount. Mounts are separate: `Mounts/MountTurn.fbx`, `MountFixed.fbx`, `MountCarry.fbx` (carry pieces may also turn: `MountCarryTurn.fbx`).
   Board: `Board/Tile.fbx`, `Board/Socket.fbx`, `Board/Corner.fbx`, `Board/Edge.fbx` (1 unit long).
   Sculptures: `Monuments/Monument01.fbx` to `Monument10.fbx`, about 2 units tall, children named `Shard_01` to `Shard_12` plus `Base`.

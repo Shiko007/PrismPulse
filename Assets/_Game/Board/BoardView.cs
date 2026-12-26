@@ -677,9 +677,9 @@ namespace PrismPulse.Board
                 var cell = board.Cells[i];
                 if (_session.Light.Arriving[i] == LightColor.None && cell.Kind != PieceKind.Source)
                 {
-                    if (cell.Kind != PieceKind.Mirror && cell.Kind != PieceKind.Splitter && cell.Kind != PieceKind.Dichroic) continue;
+                    if (cell.Kind != PieceKind.Mirror && cell.Kind != PieceKind.Dichroic) continue;
                     var tint = cell.Kind == PieceKind.Dichroic ? Palette.Light(cell.Color, GuideGain * 1.4f) : new Vector4(GuideGain, GuideGain, GuideGain * 1.15f, 1);
-                    _fx.Add(FxKind.Guide, piece.Ground + new Vector3(0, BeamLayer.Height + piece.Lift, 0), 0.5f, tint, cell.Kind == PieceKind.Splitter ? 1 : 0, -Mathf.PI / 2 * cell.Rotation, start);
+                    _fx.Add(FxKind.Guide, piece.Ground + new Vector3(0, BeamLayer.Height + piece.Lift, 0), 0.5f, tint, 0, -Mathf.PI / 2 * cell.Rotation, start);
                 }
                 else if (board.CanTurn(i) && !_dragging) Previews(board, i, start);
             }

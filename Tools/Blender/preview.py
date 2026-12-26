@@ -75,7 +75,7 @@ def studio(w, h, pitch, target, width, fov=14):
     o.rotation_euler = (math.pi / 2 - p, 0, 0)
 
 
-KIND_COLOR = dict(Wall="white", Source="red", Target="green", Mirror="white", FlatMirror="white", Splitter="white", Filter="magenta",
+KIND_COLOR = dict(Wall="white", Source="red", Target="green", Mirror="white", FlatMirror="white", Filter="magenta",
                   Prism="white", Dichroic="cyan", Wedge="white", Fiber="yellow")
 
 
@@ -85,7 +85,7 @@ def beam(color, a, b):
 
 
 # a small solved board: (piece, x, y, rotation, colour, mount) and beams (colour, points)
-SCENE = [("Source", 0, 1, 1, "white", "MountFixed"), ("Splitter", 1, 1, 0, "white", "MountTurn"), ("Prism", 1, 3, 0, "white", "MountCarryTurn"),
+SCENE = [("Source", 0, 1, 1, "white", "MountFixed"), ("Dichroic", 1, 1, 0, "magenta", "MountTurn"), ("Prism", 1, 3, 0, "white", "MountCarryTurn"),
          ("Target", 0, 3, 0, "red", "MountFixed"), ("Filter", 1, 4, 0, "green", "MountCarry"), ("Target", 1, 5, 0, "green", "MountFixed"),
          ("Mirror", 2, 3, 0, "white", "MountTurn"), ("Target", 2, 5, 0, "blue", "MountFixed"), ("Dichroic", 3, 1, 0, "cyan", "MountTurn"),
          ("Mirror", 4, 1, 1, "white", "MountTurn"), ("Target", 4, 0, 0, "red", "MountFixed"), ("Fiber", 3, 3, 2, "yellow", "MountFixed"),
@@ -135,7 +135,7 @@ def main(what, out):
                     copy(ps[k], c, -r, r)
             studio(1980, 700, 68, (5, -1.5, .1), 11.3)
         else:
-            order = ["Mirror", "Splitter", "Dichroic", "Prism", "Source", "Target"]
+            order = ["Mirror", "FlatMirror", "Dichroic", "Prism", "Source", "Target"]
             for r, mn in enumerate(ms):
                 for c in range(7):
                     copy(t, c, -r)

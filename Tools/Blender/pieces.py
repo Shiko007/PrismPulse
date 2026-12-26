@@ -84,21 +84,6 @@ def flat_mirror():
     return m
 
 
-def splitter():
-    """A mirror with gaps: half of it reflects, half is clear glass. From above it reads as a dashed mirror."""
-    m = Model("Splitter")
-    m.slab(rounded(rect(.49, .13), .012, 1), SEAT, .158, "Frame", .008, matrix=DIAG)
-    bar, gap = .062, .080
-    for k in range(4):
-        m.slab(rect(bar, .092, (k - 1.5) * (bar + gap), 0), .161, .55, "Mirror", .012, matrix=DIAG)
-    for k in range(3):
-        m.slab(rect(gap - .006, .040, (k - 1) * (bar + gap), 0), .161, .52, "Glass", .005, matrix=DIAG)
-    for s in (-1, 1):
-        m.lathe([(.042, SEAT), (.048, SEAT + .008), (.048, .545), (.04, .562), (.02, .572), (0, .574)], "Frame", 16,
-                matrix=DIAG @ Matrix.Translation((s * .297, 0, 0)))
-    return m
-
-
 def colour_filter():
     m = Model("Filter")
     m.lathe(disc(.31, SEAT, .16), "Frame", 32)
@@ -165,5 +150,5 @@ def fiber():
     return m
 
 
-PIECES = {"Wall": wall, "Source": source, "Target": target, "Mirror": mirror, "FlatMirror": flat_mirror, "Splitter": splitter,
+PIECES = {"Wall": wall, "Source": source, "Target": target, "Mirror": mirror, "FlatMirror": flat_mirror,
           "Filter": colour_filter, "Prism": prism, "Dichroic": dichroic, "Wedge": wedge, "Fiber": fiber}

@@ -38,7 +38,6 @@ namespace PrismPulse.Core.Light
             Define(PieceKind.Filter, 1, filter);
             Define(PieceKind.Mirror, 2, Reflect(2, ColorGate.All));
             Define(PieceKind.FlatMirror, 2, Reflect(4, ColorGate.All));
-            Define(PieceKind.Splitter, 2, Reflect(2, ColorGate.All, true, ColorGate.All));
             Define(PieceKind.Dichroic, 2, Reflect(2, ColorGate.Own, true, ColorGate.NotOwn));
             Define(PieceKind.Prism, 4, new List<OpticRule>
             {

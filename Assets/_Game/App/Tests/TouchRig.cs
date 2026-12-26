@@ -188,7 +188,7 @@ namespace PrismPulse.App.Tests
             }
             Put(0, 0, PieceKind.Mirror, true);
             Put(1, 0, PieceKind.FlatMirror, true);
-            Put(2, 0, PieceKind.Splitter, true);
+            Put(2, 0, PieceKind.Dichroic, true, LightColor.Blue);
             Put(3, 0, PieceKind.Prism, true);
             Put(4, 0, PieceKind.Dichroic, true, LightColor.Red);
             Put(0, 1, PieceKind.Wedge, true);
@@ -200,24 +200,27 @@ namespace PrismPulse.App.Tests
             Put(0, 3, PieceKind.Mirror, false);
             Put(2, 3, PieceKind.Filter, false, LightColor.Green);
             Put(4, 3, PieceKind.Source, false, LightColor.Green);
-            Put(0, 4, PieceKind.Splitter, true, socket: true);
+            Put(0, 4, PieceKind.Prism, true, socket: true);
             Put(2, 4, PieceKind.Filter, false, LightColor.Red, socket: true);
             b.Sockets[b.Index(4, 4)] = b.Sockets[b.Index(2, 5)] = true;
             return new LevelData { Id = "everything", Start = b, Par = 5, Solution = new Move[0] };
         }
 
-        /// <summary>A mirror to turn once lights the given number of crystals, one behind the other half mirrors.</summary>
+        /// <summary>A mirror to turn once lights the given number of crystals, up to three: colour mirrors share white light out.</summary>
         public static LevelData OneTurn(int crystals = 1)
         {
             var b = new BoardState(5, 5);
-            b.Cells[b.Index(0, 4)] = new Cell { Kind = PieceKind.Source, Color = LightColor.Red };
+            b.Cells[b.Index(0, 4)] = new Cell { Kind = PieceKind.Source, Color = crystals == 1 ? LightColor.Red : LightColor.White };
             b.Cells[b.Index(0, 1)] = new Cell { Kind = PieceKind.Mirror, Rotation = 1, CanTurn = true };
+            var left = b.Cells[b.Index(0, 4)].Color;
             for (int i = 1; i < crystals; i++)
             {
-                b.Cells[b.Index(i, 1)] = new Cell { Kind = PieceKind.Splitter };
-                b.Cells[b.Index(i, 0)] = new Cell { Kind = PieceKind.Target, Color = LightColor.Red };
+                var own = i == 1 ? LightColor.Red : LightColor.Green;
+                b.Cells[b.Index(i, 1)] = new Cell { Kind = PieceKind.Dichroic, Color = own };
+                b.Cells[b.Index(i, 0)] = new Cell { Kind = PieceKind.Target, Color = own };
+                left &= ~own;
             }
-            b.Cells[b.Index(4, 1)] = new Cell { Kind = PieceKind.Target, Color = LightColor.Red };
+            b.Cells[b.Index(4, 1)] = new Cell { Kind = PieceKind.Target, Color = left };
             return new LevelData { Id = "turn", Start = b, Par = 1, Solution = new[] { Move.Turn(b.Index(0, 1)) } };
         }
 

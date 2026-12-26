@@ -15,8 +15,7 @@ namespace PrismPulse.Core.Light
         Mirror = 4,
         /// <summary>Two-sided mirror standing "-" at rotation 0 and "|" at rotation 1. For diagonal beams.</summary>
         FlatMirror = 5,
-        /// <summary>Half-silvered "/" mirror: light both passes and reflects.</summary>
-        Splitter = 6,
+        // 6 was a half mirror. The number stays free, because assets store these values.
         /// <summary>Stained glass: only its own colour components pass, in any direction.</summary>
         Filter = 7,
         /// <summary>

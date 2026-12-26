@@ -41,7 +41,7 @@ namespace PrismPulse.Core.Generation
             }
             // The simulated players take lamps in reading order, so they get to judge it afresh.
             var rating = new LevelRater().Rate(to, rateLimit);
-            if (!rating.Complete || rating.FollowerSolves) return level;
+            if (!rating.Complete || rating.FollowerSolves || rating.Difficulty < level.Difficulty - 1) return level;
             level.Difficulty = rating.Difficulty;
             for (int m = 0; m < level.Solution.Length; m++)
             {
@@ -53,14 +53,14 @@ namespace PrismPulse.Core.Generation
         }
 
         // Proven once and for all; only used if the search finds nothing at all.
-        private const string Spare = "spare|0|0||24.5|5x7|M1* . . . ./. . L2c # ./M1* . S0* . S0*/. . . . ./M1* . S1* . ./M0* S0* M0* M0 Tc/. Tc Tc . .|t12 t14 t22 t20 t27 t25 t26";
+        private const string Spare = "spare|0|0||25.3|6x6|L1w _ M1* M1*_ . ./D1g* . . . . ./. . . . . D0r*/D1b* L2w* _ . . O3&2*/. . Tb . . ./O3&2* . . . . .|c3>20 t19 t18 t20 t30";
 
         private static LevelData Fallback(LevelSpec spec, ulong seed)
         {
             // Loosen the wishes and try again with small, plain boards before using a spare.
             for (int i = 1; i <= 4; i++)
             {
-                var plain = LevelSpec.ForTheme(2, 26, new Rng(seed + (ulong)i));
+                var plain = LevelSpec.ForTheme(1, 26, new Rng(seed + (ulong)i));
                 plain.Id = spec.Id; plain.Chapter = spec.Chapter; plain.Number = spec.Number; plain.Tag = spec.Tag;
                 var level = new Workshop(plain, seed + (ulong)i).Run();
                 if (level != null) return level;

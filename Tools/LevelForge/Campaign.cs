@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using PrismPulse.Core.Board;
 using PrismPulse.Core.Generation;
@@ -13,220 +11,260 @@ using PrismPulse.Core.Puzzle;
 namespace PrismPulse.LevelForge
 {
     /// <summary>
-    /// Two steps. "pool" makes many candidates per chapter and appends them to a working file.
-    /// "pick" chooses 36 per chapter that follow the difficulty curve and differ from each other.
+    /// "campaign" makes all 360 levels: few pieces at first, one more now and then, one new idea at a time until early in
+    /// chapter 3, and from then on all ideas mixed, with one of them in the spotlight of each chapter.
     /// </summary>
     internal static class Campaign
     {
-        private static readonly double[] Low = { 18, 22, 26, 29, 33, 36, 39, 41, 44, 48 };
-        private static readonly double[] High = { 42, 46, 50, 54, 59, 63, 67, 70, 74, 80 };
-        private static readonly double[] Wave = { -2, 0, 1.5, 3, 5, -4 };
+        private const int Slots = 360;
 
-        /// <summary>The wanted difficulty: rising, in waves of six with a breather at the end of each.</summary>
-        public static int Curve(int chapter, int number)
+        // Where each lesson stands. An idea is only used after its first lesson. Ideas have the numbers of LevelSpec.ForTheme.
+        private static readonly (int slot, int idea, string tag)[] Lessons =
         {
-            int teach = chapter == 1 ? 4 : 2;
-            double t = (number - teach - 1) / (double)(35 - teach);
-            double lo = Low[chapter - 1], hi = High[chapter - 1];
-            if (number == 36) return (int)hi + 4;
-            return (int)Math.Round(Math.Max(lo, lo + (hi - lo) * t + Wave[(number - 1) % 6]));
+            (0, 1, "turn"), (1, 1, "mirror"), (2, 1, "path"), (5, 1, "choice"), (8, 3, "mixing"), (9, 3, "lamp"),
+            (17, 4, "filter"), (26, 5, "carry"), (27, 5, "swap"),
+            (36, 6, "prism"), (37, 6, "prism-join"), (50, 7, "dichroic"), (51, 7, "dichroic-chain"),
+            (72, 8, "wedge"), (73, 8, "diagonal"), (84, 9, "fiber"), (85, 9, "fiber-ends"), (96, 10, "spectrum"), (97, 10, "journey")
+        };
+
+        private static readonly (int idea, PieceKind kind)[] IdeaKinds =
+        {
+            (4, PieceKind.Filter), (6, PieceKind.Prism), (7, PieceKind.Dichroic), (8, PieceKind.Wedge), (8, PieceKind.FlatMirror), (9, PieceKind.Fiber)
+        };
+
+        private static int Known(int idea) => Lessons.First(l => l.idea == idea).slot;
+
+        private readonly struct Wish
+        {
+            private static readonly double[] FirstPieces = { 3, 4, 5.6, 7.6, 9.2, 11, 12, 13, 14, 15 };
+            private static readonly double[] MorePieces = { 2, 2.4, 2.6, 2.4, 2.4, 2, 2, 2, 2, 2.4 };
+            private static readonly double[] Low = { 3, 12, 19, 25, 31, 37, 41, 44, 47, 50 };
+            private static readonly double[] Rise = { 15, 13, 14, 15, 16, 17, 17, 18, 18, 19 };
+
+            public readonly int Idea, Difficulty, Pieces, Par, Cells;
+            public readonly bool Finale;
+            public Wish(int slot, int idea)
+            {
+                Idea = idea;
+                int c = slot / 36, n = slot % 36;
+                double t = n / 35.0;
+                Finale = n == 35;
+                bool rest = n % 6 == 5 && !Finale; // every sixth is a breather
+                Pieces = (int)Math.Round(FirstPieces[c] + MorePieces[c] * t) - (rest && c > 0 ? 1 : 0) + (Finale ? 1 : 0);
+                Difficulty = (int)Math.Round(Low[c] + Rise[c] * t) - (rest ? 4 : 0) + (Finale ? 3 : 0) - (idea == 1 && slot >= 18 ? 5 : idea == 3 && slot >= 18 ? 4 : idea == 8 && slot >= 108 ? 4 : 0);
+                Par = c == 0 ? 3 + n / 12 : 4 + Math.Min(c, 6) + n / 18;
+                Cells = c == 0 && n < 18 ? 25 : c == 0 || slot < 54 ? 30 : c == 1 ? 36 : c == 2 ? 42 : c < 6 ? 49 : c < 8 ? 56 : 63;
+            }
         }
 
-        // How much may be new or big at once. Hard comes from thought, so size and moves grow slowly.
-        private readonly struct Limits
+        public static void Run(string folder, int tries, int threads)
         {
-            public readonly int Lamps, Cells, Par, Colors;
-            public Limits(int chapter, int number)
-            {
-                int i = number - (chapter == 1 ? 5 : 3);
-                Lamps = chapter == 1 ? i < 8 ? 1 : i < 24 ? 2 : 3 : chapter == 2 ? i < 10 ? 1 : 2 : i < 6 ? 2 : 3;
-                Colors = chapter == 1 && i < 14 ? 1 : 3;
-                Cells = i < 4 ? 36 : i < (chapter == 1 ? 8 : 10) ? 49 : 63;
-                Par = (chapter == 1 ? 5 : 6) + i / 6 + (chapter == 10 ? 1 : 0) + (number == 36 ? 2 : 0);
-            }
-
-            public bool Allow(LevelData l)
-            {
-                int lamps = 0, colors = 0;
-                foreach (var c in l.Start.Cells) if (c.Kind == PieceKind.Source) { lamps++; colors |= 1 << (int)c.Color; }
-                return lamps <= Lamps && l.Start.Count <= Cells && l.Par <= Par && (Colors > 1 || (colors & colors - 1) == 0);
-            }
-
-            public void Apply(LevelSpec s, Rng rng)
-            {
-                s.MaxLamps = Math.Min(s.MaxLamps, Lamps);
-                s.MinLamps = Math.Min(s.MinLamps, Lamps);
-                if (s.Chapter == 1)
+            // Candidates are kept in this file, so a second run only makes what is new.
+            string cache = Path.Combine(folder, "candidates.txt");
+            var lessons = Enumerable.Range(1, 10).SelectMany(Teaching.For).ToDictionary(l => l.Tag);
+            var ideas = Plan();
+            var slots = Enumerable.Range(0, Slots).Where(s => ideas[s] > 0).ToArray();
+            var found = slots.ToDictionary(s => s, s => new List<(double cost, LevelData level, string[] pictures)>());
+            var done = new HashSet<string>();
+            if (File.Exists(cache))
+                foreach (string line in File.ReadAllLines(cache))
                 {
-                    if (Lamps > 1 && s.MaxLamps == 1 && rng.Chance(70)) s.MaxLamps = 2;
-                    s.MinLamps = s.MinTargets = s.MaxTargets = s.MaxLamps;
-                    if (Colors == 1) s.LampColors = new[] { s.LampColors[0] };
+                    var p = line.Split(';', 3);
+                    int s = int.Parse(p[0].Split(' ')[0]);
+                    if (!found.ContainsKey(s) || !p[0].StartsWith(Key(s, ideas[s]), StringComparison.Ordinal) || !done.Add(p[0]) || p[1] == "") continue;
+                    var level = LevelCodec.Read(p[2]);
+                    found[s].Add((double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), level, Pictures(level.Start)));
                 }
-                s.MaxPar = Math.Min(s.MaxPar, Par);
-                s.MinPar = Math.Min(s.MinPar, Par);
-                if (s.Width * s.Height <= Cells) return;
-                int[][] small = Cells == 36 ? new[] { new[] { 5, 5 }, new[] { 5, 6 }, new[] { 5, 7 }, new[] { 6, 6 } }
-                    : new[] { new[] { 5, 7 }, new[] { 6, 7 }, new[] { 6, 8 }, new[] { 7, 7 } };
-                var size = small[rng.Below(4)];
+            using var log = new StreamWriter(cache, true);
+            // Levels that turn out hard to make get more rounds than the others.
+            for (int round = 0; round < 8; round++)
+            {
+                var open = slots.Where(s => found[s].Count(x => x.cost < 18) < 3).ToArray();
+                Console.WriteLine($"round {round + 1}: {open.Length} levels" + (open.Length > 40 ? "" : ": " + string.Join(" ", open.Select(s => $"{s / 36 + 1}-{s % 36 + 1}/{ideas[s]}({found[s].Count})"))));
+                if (open.Length == 0) break;
+                int from = round * 1000;
+                var jobs = open.SelectMany(s => Enumerable.Range(from, s % 36 == 35 ? tries * 3 : tries).Select(k => (s, k))).OrderByDescending(j => j.s).ToArray();
+                Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = threads }, job =>
+                {
+                    string key = Key(job.s, ideas[job.s]) + job.k;
+                    if (done.Contains(key)) return;
+                    var made = Try(job.s, ideas[job.s], job.k);
+                    lock (found)
+                    {
+                        log.WriteLine(made.level == null ? key + ";;" : FormattableString.Invariant($"{key};{made.cost};{LevelCodec.Write(made.level)}"));
+                        if (made.level != null) found[job.s].Add((made.cost, made.level, Pictures(made.level.Start)));
+                    }
+                });
+            }
+
+            log.Flush();
+            var taken = new List<string[]>();
+            var all = new LevelData[Slots];
+            foreach (var (slot, _, tag) in Lessons) all[slot] = lessons["teach:" + tag];
+            var missing = new List<string>();
+            foreach (int s in slots)
+            {
+                var ok = found[s].OrderBy(x => x.cost).ThenBy(x => LevelCodec.Write(x.level), StringComparer.Ordinal)
+                    .Where(x => !taken.Any(t => t.Any(p => Overlap(x.pictures[0], p) > 0.6))).ToList();
+                if (ok.Count == 0) { missing.Add($"{s / 36 + 1}-{s % 36 + 1} (idea {ideas[s]}, {found[s].Count} candidates)"); continue; }
+                taken.Add(ok[0].pictures);
+                all[s] = ok[0].level;
+                all[s].Tag = s % 36 == 35 ? "finale" : "";
+            }
+            if (missing.Count > 0) throw new Exception("nothing for " + string.Join(", ", missing));
+            // The breather is the easier one of its pair.
+            for (int s = 5; s < Slots; s += 6)
+                if (s % 36 != 35 && ideas[s] > 0 && ideas[s - 1] > 0 && all[s].Difficulty >= all[s - 1].Difficulty) (all[s], all[s - 1]) = (all[s - 1], all[s]);
+            var note = all.First(l => l.Tag == "" && l.Start.Cells.Where(x => x.Kind == PieceKind.Source).Select(x => x.Color).Distinct().Count() > 1);
+            note.Tag = "note:color";
+            for (int c = 0; c < 10; c++)
+            {
+                for (int n = 0; n < 36; n++)
+                {
+                    var l = all[c * 36 + n];
+                    l.Chapter = c + 1;
+                    l.Number = n + 1;
+                    l.Id = $"c{c + 1:00}-{n + 1:000}";
+                }
+                var mine = all.Skip(c * 36).Take(36).ToArray();
+                File.WriteAllText(Path.Combine(folder, $"chapter{c + 1:00}.txt"), string.Concat(mine.Select(l => LevelCodec.Write(l) + "\n")));
+                Console.WriteLine($"{c + 1,2} idea       " + string.Join(" ", Enumerable.Range(c * 36, 36).Select(s => ideas[s] == 0 ? " *" : $"{ideas[s],2}")));
+                Console.WriteLine("   difficulty " + string.Join(" ", mine.Select(l => $"{l.Difficulty,2:0}")));
+                Console.WriteLine("   wanted     " + string.Join(" ", Enumerable.Range(c * 36, 36).Select(s => $"{new Wish(s, ideas[s]).Difficulty,2}")));
+                Console.WriteLine("   pieces     " + string.Join(" ", mine.Select(l => $"{Movable(l),2}")));
+                Console.WriteLine("   par        " + string.Join(" ", mine.Select(l => $"{l.Par,2}")));
+                Console.WriteLine("   choice     " + string.Join(" ", Enumerable.Range(c * 36, 36).Select(s => $"{(ideas[s] == 0 ? 0 : Math.Min(99, found[s].Count)),2}")));
+            }
+        }
+
+        /// <summary>How hard each idea can get at some places of the campaign, to set the curve by.</summary>
+        public static void Reach(int tries, int threads)
+        {
+            var jobs = (from slot in new[] { 130, 175, 250, 350 } from idea in new[] { 1, 3, 4, 5, 6, 7, 8, 9, 10 } select (slot, idea)).ToArray();
+            var lines = new string[jobs.Length];
+            Parallel.For(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = threads }, j =>
+            {
+                var (slot, idea) = jobs[j];
+                var wish = new Wish(slot, idea);
+                var got = new List<LevelData>();
+                for (int k = 0; k < tries; k++)
+                {
+                    ulong seed = Rng.Hash((ulong)(slot * 100000 + k) + 7UL);
+                    var l = new Workshop(Spec(wish, slot, new Rng(seed)), seed).Run();
+                    if (l != null) got.Add(l);
+                }
+                lines[j] = $"{slot / 36 + 1}-{slot % 36 + 1} idea {idea,2} want {wish.Difficulty} pieces {wish.Pieces}: {got.Count,2} made, " + string.Join(" ", got.OrderByDescending(l => l.Difficulty).Select(l => $"{l.Difficulty:0}/{Movable(l)}/{l.Par}"));
+            });
+            foreach (string line in lines) Console.WriteLine(line);
+        }
+
+        private static int Movable(LevelData l) => Enumerable.Range(0, l.Start.Count).Count(i => l.Start.CanTurn(i) || l.Start.CanCarry(i));
+
+        private static string Key(int slot, int idea)
+        {
+            var w = new Wish(slot, idea);
+            return $"{slot} {idea} {w.Difficulty} {w.Pieces} {w.Par} {w.Cells} ";
+        }
+
+        private static (double cost, LevelData level) Try(int slot, int idea, int k)
+        {
+            var wish = new Wish(slot, idea);
+            ulong seed = Rng.Hash((ulong)(slot * 100000 + k) + 20261228UL);
+            var level = new Workshop(Spec(wish, slot, new Rng(seed)), seed).Run();
+            if (level == null || Movable(level) > wish.Pieces + (slot < 36 ? 0 : 1) || level.Par > wish.Par + 1) return default;
+            double cost = Math.Abs(level.Difficulty - wish.Difficulty) * 2;
+            if (cost > (slot < 72 ? 24 : 32)) return default;
+            var report = Report.For(level);
+            if (slot >= 108 && report.Passes < (slot < 180 ? 5 : 8) || report.Rating.Solutions > 3) return default;
+            return (cost + report.Rating.Solutions * 2, level);
+        }
+
+        /// <summary>The idea of every level: the newest or the chapter's own one often, the others in turn. 0 for lessons.</summary>
+        private static int[] Plan()
+        {
+            var ideas = new int[Slots];
+            var last = new int[11];
+            var known = new List<int> { 1 };
+            int since = 0;
+            for (int s = 0; s < Slots; s++)
+            {
+                var lesson = Lessons.FirstOrDefault(l => l.tag != null && l.slot == s);
+                if (lesson.tag != null)
+                {
+                    if (!known.Contains(lesson.idea)) known.Add(lesson.idea);
+                    since = 0;
+                    last[lesson.idea] = s;
+                    continue;
+                }
+                int newest = known[known.Count - 1];
+                int star = s < 108 ? newest : s / 36 + 1;
+                int idea = since++ % 3 == 0 ? star : known.Where(i => (i != star || known.Count == 1) && (i != 1 || s < 92 || s >= 108 && s < 144)).OrderBy(i => last[i]).First();
+                if (s % 36 == 35) idea = s < 36 ? 3 : s < 72 ? 7 : s < 108 ? 9 : s / 36 + 1; // finales show their chapter's spotlight
+                ideas[s] = idea;
+                last[idea] = s;
+            }
+            // From chapter 4 on, the ideas that make the hardest puzzles stand where each wave is hardest.
+            int Strength(int idea) => idea == 3 ? 0 : idea == 8 ? 1 : idea == 9 ? 2 : idea == 4 ? 3 : 4;
+            for (int wave = 108; wave < Slots; wave += 6)
+            {
+                int count = wave % 36 == 30 ? 5 : 6;
+                var some = ideas.Skip(wave).Take(count).OrderBy(Strength).ThenBy(i => Rng.Hash((ulong)(wave * 16 + i))).ToList();
+                if (count == 6) { some.Add(some[0]); some.RemoveAt(0); } // the breather
+                for (int i = 0; i < count; i++)
+                {
+                    int before = i > 0 ? some[i - 1] : ideas[wave - 1];
+                    int other = some.FindIndex(i, x => x != before);
+                    if (some[i] == before && other > 0) (some[i], some[other]) = (some[other], some[i]);
+                    ideas[wave + i] = some[i];
+                }
+            }
+            return ideas;
+        }
+
+        private static LevelSpec Spec(Wish w, int slot, Rng rng)
+        {
+            var s = LevelSpec.ForTheme(w.Idea, w.Difficulty, rng);
+            // Later chapters often keep the patterns of ForTheme; small boards are too small for them.
+            if (slot < 180 || s.Width * s.Height > w.Cells || s.Width * s.Height < w.Cells - 14 || rng.Chance(40))
+            {
+                int[][] sizes = { new[] { 5, 5 }, new[] { 5, 6 }, new[] { 6, 6 }, new[] { 5, 7 }, new[] { 6, 7 }, new[] { 7, 7 }, new[] { 6, 8 }, new[] { 7, 8 }, new[] { 7, 9 } };
+                var fit = sizes.Where(x => x[0] * x[1] <= w.Cells && x[0] * x[1] >= w.Cells - 8).ToArray();
+                var size = fit[rng.Below(fit.Length)];
                 s.Width = size[0];
                 s.Height = size[1];
-                if (Cells == 36) s.Layout = LevelLayout.Free;
+                s.Layout = LevelLayout.Free;
             }
-        }
-
-        // ---- Pool
-
-        private static string PoolFile(string folder, int chapter) => Path.Combine(folder, $"pool{chapter:00}.txt");
-
-        public static void Pool(string folder, int chapter, int perLevel, int round, int threads)
-        {
-            Directory.CreateDirectory(folder);
-            int teach = chapter == 1 ? 4 : 2;
-            var jobs = new List<(int number, int k)>();
-            for (int k = 0; k < perLevel; k++)
-                for (int n = teach + 1; n <= 36; n++)
-                    for (int extra = 0; extra < (n == 36 ? 4 : 1); extra++) jobs.Add((n, k * 10 + extra));
-            var gate = new object();
-            int made = 0;
-            using var file = new StreamWriter(PoolFile(folder, chapter), true);
-            Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = threads }, job =>
+            if (w.Finale) s.Symmetry = slot % 72 == 35 ? LevelSymmetry.Mirror : LevelSymmetry.HalfTurn;
+            else if (rng.Chance(60)) s.Symmetry = LevelSymmetry.None;
+            s.Plain = slot < 72;
+            s.MaxPieces = w.Pieces;
+            s.MaxWalls = rng.Below(slot < 180 ? 3 : 4);
+            s.MinPar = slot < 12 ? 2 : slot < 72 ? 3 : slot < 108 ? 4 : 5;
+            s.MaxPar = w.Par;
+            s.MaxLamps = Math.Max(s.MinLamps, Math.Min(s.MaxLamps, slot < 108 ? 2 : 3));
+            s.MinTargets = Math.Min(s.MinTargets, slot < 180 ? 1 : 2);
+            s.MaxTargets = Math.Max(s.MinTargets, slot < 36 ? 2 : 3);
+            if (w.Idea == 1)
             {
-                ulong seed = Rng.Hash((ulong)(chapter * 1000000 + job.number * 10000 + job.k) + (ulong)round * 7919000000UL);
-                int want = Curve(chapter, job.number);
-                var spec = LevelSpec.ForTheme(chapter, want, new Rng(seed));
-                new Limits(chapter, job.number).Apply(spec, new Rng(seed ^ 0xA5A5));
-                spec.Number = job.number;
-                spec.Steps = 900;
-                spec.RateLimit = 1500 + want * want * 4;
-                spec.WorkLimit = 1200000 + want * 20000;
-                spec.GoodEnough = -20;
-                if (job.number == 36)
-                {
-                    if (spec.Symmetry == LevelSymmetry.None) spec.Symmetry = chapter == 8 ? LevelSymmetry.HalfTurn : LevelSymmetry.Mirror;
-                    spec.WorkLimit *= 2;
-                }
-                var w = new Workshop(spec, seed);
-                var level = w.Run();
-                if (level == null) return;
-                int quality = w.Fit + (int)Math.Abs(level.Difficulty * 10 - want * 10);
-                level.Tag = job.number == 36 ? "finale" : "";
-                var report = Report.For(level);
-                lock (gate)
-                {
-                    made++;
-                    file.WriteLine($"{quality};{(int)spec.Layout};{(int)spec.Symmetry};{report.Passes};{report.TapperPercent};{LevelCodec.Write(level)}");
-                    file.Flush();
-                }
-            });
-            Console.WriteLine($"chapter {chapter}: {made} of {jobs.Count}");
-        }
-
-        // ---- Pick
-
-        private sealed class Candidate
-        {
-            public int Quality, Layout, Symmetry, Passes, Tapper, Solutions, Lamps, Targets;
-            public bool Carry;
-            public LevelData Level;
-            public string Shape;
-            public string[] Pictures;
-        }
-
-        public static void Pick(string pool, string output)
-        {
-            var taken = new List<Candidate>();
-            for (int c = 1; c <= 10; c++)
-            {
-                if (!File.Exists(PoolFile(pool, c))) continue;
-                var all = File.ReadAllLines(PoolFile(pool, c)).AsParallel().AsOrdered().WithDegreeOfParallelism(7).Select(Parse)
-                    .Where(x => x.Level.Par >= 4 && x.Passes >= 10 && x.Tapper <= 50 && x.Solutions <= 3).ToList();
-                var levels = Teaching.For(c);
-                var mine = new List<Candidate>();
-                for (int n = levels.Count + 1; n <= 36; n++)
-                {
-                    int want = Curve(c, n);
-                    var limits = new Limits(c, n);
-                    Candidate best = null;
-                    double top = double.MinValue;
-                    foreach (var x in all)
-                    {
-                        if (x.Level.Tag == "finale" != (n == 36) || !limits.Allow(x.Level)) continue;
-                        double score = x.Quality - 18 * Math.Abs(x.Level.Difficulty - want);
-                        for (int back = 1; back <= 5 && back <= mine.Count; back++)
-                        {
-                            var y = mine[mine.Count - back];
-                            double near = 12.0 / back;
-                            if (y.Shape == x.Shape) score -= 3 * near;
-                            if (y.Layout == x.Layout) score -= 3 * near;
-                            if (y.Lamps == x.Lamps && y.Targets == x.Targets) score -= 2 * near;
-                        }
-                        // From chapter 6 on, about four in ten levels are about carrying.
-                        if (c > 5 && x.Carry && mine.Count(y => y.Carry) < 0.42 * (mine.Count + 1)) score += 60;
-                        score -= 4 * mine.Count(y => y.Shape == x.Shape && y.Layout == x.Layout);
-                        if (score <= top || taken.Any(y => Alike(x, y))) continue;
-                        best = x;
-                        top = score;
-                    }
-                    if (best == null) throw new Exception($"No candidate for {c}-{n}");
-                    mine.Add(best);
-                    taken.Add(best);
-                    levels.Add(best.Level);
-                }
-                if (c <= 2) Recolor(levels, teach: c == 1 ? 4 : 2);
-                for (int i = 0; i < 36; i++)
-                {
-                    levels[i].Chapter = c;
-                    levels[i].Number = i + 1;
-                    levels[i].Id = $"c{c:00}-{i + 1:000}";
-                }
-                if (c == 1)
-                {
-                    // Where two colours first share a board, one line explains it.
-                    var first = levels.FirstOrDefault(l => l.Tag == "" && l.Start.Cells.Where(x => x.Kind == PieceKind.Source).Select(x => x.Color).Distinct().Count() > 1);
-                    if (first != null) first.Tag = "note:color";
-                }
-                File.WriteAllText(Path.Combine(output, $"chapter{c:00}.txt"), string.Concat(levels.Select(l => LevelCodec.Write(l) + "\n")));
-                Console.WriteLine($"{c,2} ({all.Count}): " + string.Join(" ", levels.Select(l => $"{l.Difficulty:0}")));
+                s.MaxLamps = s.MinLamps = s.MaxTargets = s.MinTargets = slot < 12 ? 1 : slot < 144 ? 2 : 3;
+                if (slot >= 12) s.LampColors = new[] { LightColor.Red, LightColor.Green, LightColor.Blue };
             }
+            else if (slot >= 108)
+                // Every idea may come up as a helper of the others.
+                foreach (var (_, kind) in IdeaKinds) s.KindWeights[(int)kind] = Math.Max(s.KindWeights[(int)kind], kind == PieceKind.FlatMirror ? 2 : w.Idea == 3 && (kind == PieceKind.Prism || kind == PieceKind.Dichroic) ? 16 : 7);
+            s.MaxSockets = Math.Min(s.MaxSockets, slot < 180 ? 3 : 5);
+            foreach (var (idea, kind) in IdeaKinds) if (Known(idea) > slot) s.KindWeights[(int)kind] = 0;
+            if (Known(3) + 1 > slot) s.LampsTurnPercent = 0;
+            if (Known(5) > slot) { s.RequireCarry = false; s.MaxSockets = 0; }
+            s.Steps = 900;
+            s.RateLimit = slot < 180 ? 6000 : 6000 + w.Difficulty * 150;
+            s.WorkLimit = slot < 180 ? 500000 : 900000;
+            s.GoodEnough = -20;
+            return s;
         }
-
-        // Mirrors and splitters treat all colours alike, so the first chapters may wear any colours.
-        private static void Recolor(List<LevelData> levels, int teach)
-        {
-            LightColor[] single = { LightColor.White, LightColor.Cyan, LightColor.Yellow, LightColor.Magenta, LightColor.Green, LightColor.Red, LightColor.Blue };
-            LightColor[] primary = { LightColor.Red, LightColor.Green, LightColor.Blue };
-            for (int i = teach; i < levels.Count; i++)
-            {
-                var cells = levels[i].Start.Cells;
-                var used = cells.Where(x => x.Kind == PieceKind.Source).Select(x => x.Color).Distinct().ToList();
-                for (int k = 0; k < cells.Length; k++)
-                {
-                    if (cells[k].Kind != PieceKind.Source && cells[k].Kind != PieceKind.Target) continue;
-                    int which = used.IndexOf(cells[k].Color);
-                    cells[k].Color = used.Count == 1 ? single[i % 7] : primary[(which + i) % 3];
-                }
-            }
-        }
-
-        private static Candidate Parse(string line)
-        {
-            var p = line.Split(';', 6);
-            var x = new Candidate { Quality = Int(p[0]), Layout = Int(p[1]), Symmetry = Int(p[2]), Passes = Int(p[3]), Tapper = Int(p[4]), Level = LevelCodec.Read(p[5]) };
-            var b = x.Level.Start;
-            x.Shape = b.Width + "x" + b.Height;
-            x.Lamps = b.Cells.Count(k => k.Kind == PieceKind.Source);
-            x.Targets = b.Cells.Count(k => k.Kind == PieceKind.Target);
-            x.Pictures = Pictures(b);
-            var rating = new LevelRater().Rate(b, 400000);
-            x.Solutions = rating.Solutions;
-            x.Carry = rating.NeedsCarry;
-            return x;
-        }
-
-        private static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
         // The kinds on the board as seen in all eight orientations.
-        internal static string[] Pictures(BoardState b)
+        private static string[] Pictures(BoardState b)
         {
             var all = new string[8];
             for (int o = 0; o < 8; o++)
@@ -246,14 +284,8 @@ namespace PrismPulse.LevelForge
             return all;
         }
 
-        /// <summary>More than half of the pieces stand in the same places, in some orientation.</summary>
-        private static bool Alike(Candidate x, Candidate y)
-        {
-            foreach (var picture in y.Pictures) if (Overlap(x.Pictures[0], picture) > 0.55) return true;
-            return false;
-        }
-
-        internal static double Overlap(string a, string b)
+        /// <summary>How much of two boards is the same, 0 to 1.</summary>
+        private static double Overlap(string a, string b)
         {
             if (a.Length != b.Length || a[0] != b[0]) return 0;
             int same = 0, any = 0;

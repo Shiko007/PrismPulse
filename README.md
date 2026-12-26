@@ -1,6 +1,6 @@
 # Prism Pulse
 
-A light puzzle for iPhone and iPad. Turn and carry mirrors, splitters, filters, prisms, colour mirrors, wedges and fibres until every crystal gets exactly its own colour. 360 levels in 10 chapters, a daily puzzle and endless puzzles. No timers, no streaks, no ads, no network.
+A light puzzle for iPhone and iPad. Turn and carry mirrors, filters, prisms, colour mirrors, wedges and fibres until every crystal gets exactly its own colour. 360 levels in 10 chapters, a daily puzzle and endless puzzles. No timers, no streaks, no ads, no network.
 
 Unity 6000.3.9f1 (URP, UI Toolkit, Input System), Blender for the models, Python for the sounds.
 

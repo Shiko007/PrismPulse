@@ -47,7 +47,7 @@ namespace PrismPulse.Tests
                 Assert.AreEqual("finale", Chapters[c][35].Tag);
             }
             Assert.AreEqual(360, All.Select(l => l.Id).Distinct().Count());
-            Assert.AreEqual(22, All.Count(IsLesson));
+            Assert.AreEqual(19, All.Count(IsLesson));
         }
 
         [Test]
@@ -65,6 +65,14 @@ namespace PrismPulse.Tests
                 Assert.AreEqual(l.Par, solver.Solve(l.Start).Length, l.Id + " has a shorter solution");
                 Assert.IsTrue(solver.Proven, l.Id);
             }
+        }
+
+        [Test]
+        public void TheHalfMirrorIsGone()
+        {
+            foreach (var l in All) Assert.IsFalse(l.Start.Cells.Any(c => (int)c.Kind == 6), l.Id);
+            Assert.Throws<FormatException>(() => LevelCodec.ReadBoard(5, 1, ". S0* . . ."));
+            Assert.IsFalse(Enum.IsDefined(typeof(PieceKind), (byte)6));
         }
 
         [Test]
@@ -90,7 +98,7 @@ namespace PrismPulse.Tests
             }
         }
 
-        private static readonly PieceKind[] Taught = { PieceKind.Mirror, PieceKind.Splitter, PieceKind.Filter, PieceKind.Prism, PieceKind.Dichroic, PieceKind.Wedge, PieceKind.FlatMirror, PieceKind.Fiber };
+        private static readonly PieceKind[] Taught = { PieceKind.Mirror, PieceKind.Filter, PieceKind.Prism, PieceKind.Dichroic, PieceKind.Wedge, PieceKind.FlatMirror, PieceKind.Fiber };
         private const int Carry = 1 << 20, Mixing = 1 << 21, TurningLamp = 1 << 22;
 
         // Everything a player must have been taught to read this board.
@@ -120,7 +128,7 @@ namespace PrismPulse.Tests
                 Assert.AreEqual(0, Shown(l) & ~known, l.Id);
             }
             Assert.LessOrEqual(last, 90, "every idea comes in the first chapters");
-            Assert.IsTrue(Chapters[0].Take(10).Any(l => l.Tag == "teach:splitter"), "something new soon");
+            Assert.IsTrue(Chapters[0].Take(10).Any(l => l.Tag == "teach:mixing"), "something new soon");
         }
 
         [Test]
@@ -145,7 +153,7 @@ namespace PrismPulse.Tests
             int Ideas(IEnumerable<int> some) { int all = some.Aggregate(0, (x, y) => x | y), n = 0; for (; all != 0; all &= all - 1) n++; return n; }
             for (int i = 0; i + 6 <= needed.Count; i++)
                 Assert.GreaterOrEqual(Ideas(needed.Skip(i).Take(6)), i < 12 ? 1 : i < 36 ? 2 : i < 108 ? 3 : 4, "six levels from " + All.ElementAt(i).Id);
-            for (int c = 1; c < 10; c++) Assert.GreaterOrEqual(Ideas(needed.Skip(c * 36).Take(36)), 7, "chapter " + (c + 1));
+            for (int c = 1; c < 10; c++) Assert.GreaterOrEqual(Ideas(needed.Skip(c * 36).Take(36)), c == 1 ? 6 : 7, "chapter " + (c + 1));
         }
 
         [Test]

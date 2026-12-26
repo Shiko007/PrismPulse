@@ -31,15 +31,6 @@ namespace PrismPulse.Tests
         [Test] public void TurnedMirrorSendsNorthToWest() => Assert.AreEqual(LightColor.Red, At(Centre(PieceKind.Mirror, 1, LightColor.Red), 0, 2));
 
         [Test]
-        public void SplitterPassesAndReflects()
-        {
-            var b = Centre(PieceKind.Splitter, 0, LightColor.Blue);
-            Assert.AreEqual(LightColor.Blue, At(b, 4, 2));
-            Assert.AreEqual(LightColor.Blue, At(b, 2, 0));
-            Assert.AreEqual(LightColor.None, At(b, 0, 2));
-        }
-
-        [Test]
         public void PrismSpreadsWhite()
         {
             var b = Centre(PieceKind.Prism, 0, LightColor.White);
@@ -108,7 +99,6 @@ namespace PrismPulse.Tests
 
         [TestCase(PieceKind.Mirror, LightColor.None)]
         [TestCase(PieceKind.FlatMirror, LightColor.None)]
-        [TestCase(PieceKind.Splitter, LightColor.None)]
         [TestCase(PieceKind.Prism, LightColor.None)]
         [TestCase(PieceKind.Dichroic, LightColor.Red)]
         [TestCase(PieceKind.Wedge, LightColor.None)]

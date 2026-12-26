@@ -3,7 +3,6 @@ Pieces/Source|Source|Frame,Glow|-0.2500 0.1220 -0.3250 0.2500 0.5470 0.4100 0.00
 Pieces/Target|Target|Frame,Glass,Glow|-0.3250 0.1220 -0.3250 0.3250 0.5450 0.3250 -0.0000 -0.0000 0.0000
 Pieces/Mirror|Mirror|Frame,Mirror|-0.2580 0.1220 -0.2580 0.2580 0.5740 0.2580 -0.0000 -0.0000 0.0166
 Pieces/FlatMirror|FlatMirror|Frame,Mirror|-0.3290 0.1220 -0.0950 0.3290 0.5650 0.0950 -0.0000 -0.0000 -0.0000
-Pieces/Splitter|Splitter|Frame,Glass,Mirror|-0.2580 0.1220 -0.2580 0.2580 0.5740 0.2580 0.0000 0.0000 0.0214
 Pieces/Filter|Filter|Frame,Glass|-0.3100 0.1220 -0.3100 0.3100 0.5300 0.3100 -0.0000 -0.0000 0.0002
 Pieces/Prism|Prism|Frame,Glass,Glow|-0.3010 0.1220 -0.2285 0.3010 0.5500 0.4080 -0.0000 -0.0115 -0.0003
 Pieces/Dichroic|Dichroic|Frame,Glass,Glow|-0.2785 0.1220 -0.2785 0.2785 0.5780 0.2785 -0.0000 -0.0000 0.0114

@@ -20,11 +20,6 @@
   "Frame",
   "Mirror"
  ],
- "Pieces/Splitter": [
-  "Frame",
-  "Glass",
-  "Mirror"
- ],
  "Pieces/Filter": [
   "Frame",
   "Glass"

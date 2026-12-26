@@ -174,7 +174,7 @@ namespace PrismPulse.Board.Editor
             Put(b, 3, 8, PieceKind.Source, 0, LightColor.White, 0, false);
             Put(b, 3, 6, PieceKind.Prism);
             Put(b, 1, 6, PieceKind.Mirror, 1);
-            Put(b, 1, 4, PieceKind.Splitter);
+            Put(b, 1, 4, PieceKind.Filter, 0, LightColor.Red, 0, false);
             Put(b, 1, 1, PieceKind.Target, 0, LightColor.Red, 0, false);
             Put(b, 5, 6, PieceKind.Mirror);
             Put(b, 5, 4, PieceKind.Dichroic, 0, LightColor.Blue);
@@ -217,7 +217,7 @@ namespace PrismPulse.Board.Editor
         internal static LevelData Idle()
         {
             var b = new BoardState(6, 8);
-            var kinds = new[] { PieceKind.Mirror, PieceKind.FlatMirror, PieceKind.Splitter, PieceKind.Prism, PieceKind.Wedge, PieceKind.Dichroic };
+            var kinds = new[] { PieceKind.Mirror, PieceKind.FlatMirror, PieceKind.Mirror, PieceKind.Prism, PieceKind.Wedge, PieceKind.Dichroic };
             for (int i = 0; i < 6; i++)
             {
                 Put(b, i, 1, kinds[i], 0, i == 5 ? LightColor.Red : LightColor.None);
@@ -241,7 +241,7 @@ namespace PrismPulse.Board.Editor
             Put(b, 5, 0, PieceKind.Source, 3, LightColor.Blue, 0, false);
             Put(b, 2, 0, PieceKind.Target, 0, LightColor.Red, 0, false);
             Put(b, 0, 1, PieceKind.Source, 1, LightColor.Yellow, 0, false);
-            Put(b, 5, 1, PieceKind.Splitter);
+            Put(b, 5, 1, PieceKind.Dichroic, 0, LightColor.Blue);
             Put(b, 5, 4, PieceKind.Source, 0, LightColor.Magenta, 0, false);
             Put(b, 0, 2, PieceKind.Source, 1, LightColor.Red, 0, false);
             Put(b, 3, 2, PieceKind.Target, 0, LightColor.Yellow, 0, false);
@@ -255,7 +255,7 @@ namespace PrismPulse.Board.Editor
             Put(b, 4, 6, PieceKind.Mirror, 0);
             Put(b, 0, 7, PieceKind.Source, 1, LightColor.Red, 0, false);
             Put(b, 5, 7, PieceKind.Source, 3, LightColor.Green, 0, false);
-            Put(b, 3, 7, PieceKind.Splitter, 1);
+            Put(b, 3, 7, PieceKind.Dichroic, 1, LightColor.Red);
             Put(b, 1, 7, PieceKind.Filter, 0, LightColor.Red, 0, false);
             return Level(b);
         }

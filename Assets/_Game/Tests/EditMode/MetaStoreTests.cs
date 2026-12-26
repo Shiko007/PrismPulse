@@ -110,7 +110,7 @@ namespace PrismPulse.Tests
         public void StarsOfAnOldSaveMoveWithTheirLevels()
         {
             Directory.CreateDirectory(_folder);
-            // Version 1: the splitter lesson was 2-1, the wedge lesson 8-1 and the last finale 10-36.
+            // Version 1: a lesson that is gone now was 2-1, the wedge lesson 8-1 and the last finale 10-36.
             File.WriteAllText(_path, "{\"version\":1,\"chapter\":8,\"levels\":{\"c01-001\":[3,1,0],\"c02-001\":[2,4,0],\"c08-001\":[1,9,0],\"c10-036\":[0,0,1]}}");
             Assert.AreEqual(LoadOutcome.Loaded, new ProgressStore(_path).Load(out var p));
             Assert.AreEqual(3, p.TotalSolved);

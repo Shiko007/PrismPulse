@@ -6,7 +6,7 @@ from pp_lib import BEAM
 
 DIRS = [Vector((math.sin(math.radians(45 * i)), math.cos(math.radians(45 * i)), 0)) for i in range(8)]   # N, NE, E ...
 # Sides (as directions from the centre) where light must come and go freely.
-OPEN = {"Target": range(8), "Filter": range(8), "Mirror": [0, 2, 4, 6, 3, 7], "Dichroic": [0, 2, 4, 6, 3, 7], "Splitter": [0, 2, 4, 6, 3, 7],
+OPEN = {"Target": range(8), "Filter": range(8), "Mirror": [0, 2, 4, 6, 3, 7], "Dichroic": [0, 2, 4, 6, 3, 7],
         "FlatMirror": [0, 1, 3, 4, 5, 7], "Prism": [0, 2, 4, 6], "Wedge": [4, 1], "Fiber": [], "Source": [], "Wall": []}
 
 

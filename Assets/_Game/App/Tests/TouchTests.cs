@@ -74,9 +74,9 @@ namespace PrismPulse.App.Tests
         {
             int a = Cell(0, 4), b = Cell(2, 4), empty = Cell(4, 4);
             yield return _rig.Drag(_rig.At(a), _rig.At(empty));
-            Assert.AreEqual(PieceKind.Splitter, _rig.Session.Board.Cells[empty].Kind);
+            Assert.AreEqual(PieceKind.Prism, _rig.Session.Board.Cells[empty].Kind);
             yield return _rig.Drag(_rig.At(empty), _rig.At(b));
-            Assert.AreEqual(PieceKind.Splitter, _rig.Session.Board.Cells[b].Kind);
+            Assert.AreEqual(PieceKind.Prism, _rig.Session.Board.Cells[b].Kind);
             Assert.AreEqual(PieceKind.Filter, _rig.Session.Board.Cells[empty].Kind);
             Assert.AreEqual(2, _rig.Session.Moves);
             yield return Settled("after two carries");
@@ -109,7 +109,7 @@ namespace PrismPulse.App.Tests
             _rig.Up(1, _rig.At(to));
             yield return TouchRig.Frames(2);
             Assert.AreEqual(1, _rig.Session.Moves);
-            Assert.AreEqual(PieceKind.Splitter, _rig.Session.Board.Cells[to].Kind);
+            Assert.AreEqual(PieceKind.Prism, _rig.Session.Board.Cells[to].Kind);
             yield return Settled("after two fingers");
         }
 
@@ -170,7 +170,7 @@ namespace PrismPulse.App.Tests
         [UnityTest]
         public IEnumerator FastTapsAreNotLost()
         {
-            Vector2 mirror = _rig.At(Cell(0, 0)), splitter = _rig.At(Cell(2, 0));
+            Vector2 mirror = _rig.At(Cell(0, 0)), other = _rig.At(Cell(2, 0));
             // Twelve complete taps inside three frames, then ten more on two pieces in turn.
             for (int i = 0; i < 12; i++)
             {
@@ -182,9 +182,9 @@ namespace PrismPulse.App.Tests
             Assert.AreEqual(12, _rig.Session.Moves);
             for (int i = 0; i < 10; i++)
             {
-                _rig.Down(20 + i, i % 2 == 0 ? mirror : splitter);
+                _rig.Down(20 + i, i % 2 == 0 ? mirror : other);
                 yield return null;
-                _rig.Up(20 + i, i % 2 == 0 ? mirror : splitter);
+                _rig.Up(20 + i, i % 2 == 0 ? mirror : other);
             }
             yield return TouchRig.Frames(2);
             Assert.AreEqual(22, _rig.Session.Moves);

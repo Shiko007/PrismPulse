@@ -41,8 +41,8 @@ namespace PrismPulse.Meta
 
         public static readonly IReadOnlyList<ChapterInfo> All = new[]
         {
-            new ChapterInfo(1, "First Light", "One lamp, a few mirrors, and light that splits in two.",
-                "Mirrors, halves, colours, glass: you know the first tricks now. Every chapter from here mixes them.", 0xFFC46B,
+            new ChapterInfo(1, "First Light", "A lamp, a few mirrors, and colours that add up.",
+                "Mirrors, colours, glass: you know the first tricks now. Every chapter from here mixes them.", 0xFFC46B,
                 S("Equal angles", "Light leaves a mirror at the same angle at which it arrived. Heron of Alexandria showed, about two thousand years ago, that this is also the shortest path from lamp to eye by way of the mirror."),
                 S("Seven times around", "In empty space, light covers about 300,000 kilometres every second. In that single second it could circle the Earth more than seven times."),
                 S("Mirrors on the Moon", "Apollo astronauts left reflectors on the Moon. Laser pulses sent from Earth still bounce back from them after about two and a half seconds. They show that the Moon moves away by almost 4 centimetres a year."),
@@ -50,7 +50,7 @@ namespace PrismPulse.Meta
                 S("Why paper is no mirror", "White paper sends back most of the light that falls on it, much like a mirror. But its surface is rough, so the light leaves in every direction, and no picture survives."),
                 S("Front and back", "A mirror doesn't swap left and right. It swaps front and back. Point to the right and your reflection points the same way. Point at the mirror and it points back at you.")),
 
-            new ChapterInfo(2, "Two Ways", "Pieces you can carry, prisms and colour mirrors.",
+            new ChapterInfo(2, "Two Ways", "Prisms and colour mirrors: one beam becomes many.",
                 "One beam became many, and none of them was lost. You know how to share light now.", 0x9CCBFF,
                 S("The window at night", "Glass always reflects a little: about 8 percent of the light that meets a window straight on. By day the bright view hides it. At night, from a lit room, the window turns into a mirror."),
                 S("No such thing as one-way glass", "A “one-way” mirror works in both directions. It passes part of the light and reflects part of it, from either side. It only seems one-way because one room is bright and the other is dark."),
@@ -154,12 +154,9 @@ namespace PrismPulse.Meta
             ["teach:choice"] = "You don't need every mirror here. Undo and restart are free, so try things out.",
             ["teach:undo"] = "Undo and restart are free. Try things out.",
             ["teach:color"] = "A crystal lights up only when it gets exactly its own colour.",
-            ["teach:splitter"] = "A half mirror: half the light goes straight on, the other half turns.",
-            ["teach:branches"] = "Each half of the light needs its own way to a crystal.",
             ["teach:mixing"] = "Colours that meet in a crystal add up. Red and blue make magenta.",
             ["teach:lamp"] = "A lamp on a round mount turns too. Tap it.",
             ["teach:filter"] = "Coloured glass lets only its own colour through. White light holds them all.",
-            ["teach:filter-mix"] = "Split the white light, colour each part, and bring the parts together again.",
             ["teach:carry"] = "Drag the piece from its glowing ring to the other ring.",
             ["teach:swap"] = "Drag a piece onto another one and they change places.",
             ["teach:prism"] = "A prism opens white light into red, green and blue.",
@@ -181,7 +178,6 @@ namespace PrismPulse.Meta
         {
             ["teach:turn"] = new[] { "Bring the light to the crystal. Tap the glowing mirror to turn it." },
             ["teach:mirror"] = new[] { "Tap the glowing mirror. The faint dots show where its light will go.", "Good. Now the next mirror sends the light up to the crystal." },
-            ["teach:splitter"] = new[] { "New: a half mirror. Half the light goes straight on, half turns. Tap it." },
             ["teach:mixing"] = new[] { "This crystal wants magenta: red and blue together. Bring the blue light in." },
             ["teach:filter"] = new[] { "New: coloured glass. Only its own colour gets through. Use the red glass." },
             ["teach:carry"] = new[] { "New: this piece can move. Drag it from its ring to the other ring." },

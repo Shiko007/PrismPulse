@@ -14,27 +14,21 @@ namespace PrismPulse.LevelForge
             switch (args.Length == 0 ? "help" : args[0])
             {
                 case "bench": Bench(int.Parse(args[1]), int.Parse(args[2]), int.Parse(args[3])); return 0;
-                case "pool": Campaign.Pool(args[1], int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])); return 0;
-                case "pick": Campaign.Pick(args[1], args[2]); return 0;
-                case "mix": Mix.Run(args[1], args[2], args[3]); return 0;
-                case "start": Start.Run(args[1], int.Parse(args[2]), int.Parse(args[3])); return 0;
-                case "tune": Tune(int.Parse(args[1]), int.Parse(args[2]), args.Length > 3 ? int.Parse(args[3]) : 24); return 0;
+                case "campaign": Campaign.Run(args[1], int.Parse(args[2]), int.Parse(args[3])); return 0;
+                case "reach": Campaign.Reach(int.Parse(args[1]), int.Parse(args[2])); return 0;
                 case "quick": Quick(int.Parse(args[1])); return 0;
                 case "hints": Hints(args[1]); return 0;
-                case "bank": Bank.Make(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 && args[4] == "hard"); return 0;
+                case "bank": Bank.Make(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 && args[4] == "hard", args.Length > 4 && args[4] != "hard" ? int.Parse(args[4]) : 0); return 0;
                 case "verify": return Verify.Run(args[1]);
                 case "stats": Report.PrintCsv(args[1]); return 0;
                 case "dump": Dump.Print(args[1], l => args.Length < 3 || args.Skip(2).Contains(l.Number.ToString())); return 0;
                 default: Console.WriteLine(
-@"pool FOLDER CHAPTER PER_LEVEL ROUND THREADS   make candidates (appends to FOLDER/poolNN.txt)
-pick FOLDER OUTPUT                            choose 36 per chapter into OUTPUT/chapterNN.txt
-mix LEVELS OUTPUT TABLE                       deal the picked levels out again, ideas mixed
-start LEVELS TRIES THREADS                     make chapters 1 to 5 again, simple and slow
+@"campaign LEVELS TRIES THREADS                  make all chapters
 verify LEVELS                                 check all levels, print the table for docs/LEVELS.md
-bank FILE TRIES THREADS [hard]                  find seeds for daily and endless, write SeedBankData.cs
+bank FILE TRIES THREADS [hard | THEME]          find seeds for daily and endless, write SeedBankData.cs
 stats LEVELS                                  one csv line per level
 dump FILE [numbers]                           light paths for draw.py
-hints LEVELS | quick COUNT | bench THEME DIFFICULTY COUNT | tune STEPS WORK [COUNT]   measurements"); return 0;
+reach TRIES THREADS | hints LEVELS | quick COUNT | bench THEME DIFFICULTY COUNT   measurements"); return 0;
             }
         }
 
@@ -88,27 +82,6 @@ hints LEVELS | quick COUNT | bench THEME DIFFICULTY COUNT | tune STEPS WORK [COU
                     }
             all.Sort();
             Console.WriteLine($"hints: median {all[all.Count / 2].ms:0.00} ms, 95% {all[all.Count * 95 / 100].ms:0.0} ms, worst {all[^1].ms:0} ms ({all[^1].id}, {all[^1].effort}), none found {all.Count(a => !a.ok)}, unproven {all.Count(a => !a.proven)}");
-        }
-
-        // Average fit for a number of improvement steps with the same total work.
-        private static void Tune(int steps, int work, int count)
-        {
-            for (int c = 1; c <= 10; c++)
-            {
-                var fits = new int[count];
-                int chapter = c;
-                System.Threading.Tasks.Parallel.For(0, count, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 7 }, i =>
-                {
-                    int want = Campaign.Curve(chapter, 4 + i * 31 / count);
-                    var spec = LevelSpec.ForTheme(chapter, want, new Rng((ulong)i));
-                    spec.Steps = steps; spec.WorkLimit = work; spec.RateLimit = 1500 + want * want * 4;
-                    spec.GoodEnough = -20;
-                    var w = new Workshop(spec, (ulong)i);
-                    fits[i] = w.Run() == null ? -1500 : w.Fit; if (w.Terms != null) lock (fits) Console.WriteLine($"{chapter} {want} {spec.Layout} {spec.Symmetry} {spec.Width}x{spec.Height} fit {w.Fit} : D{w.Terms[0]} miss{w.Terms[1]} par{w.Terms[3]} sol{w.Terms[4]} idle{w.Terms[5]} clut{w.Terms[6]} lit{w.Terms[7]} free{w.Terms[8]} lamps{w.Terms[9]} busy{w.Terms[10]} sh{w.Terms[11]}"); else lock (fits) Console.WriteLine($"{chapter} {want} {spec.Layout} {spec.Symmetry} {spec.Width}x{spec.Height} NONE");
-                });
-                Console.Write($"{c}:{fits.Average():0} ({fits.Count(f => f > -100)})  ");
-            }
-            Console.WriteLine();
         }
 
         private static void Bench(int theme, int difficulty, int count)
