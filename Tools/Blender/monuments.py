@@ -189,9 +189,9 @@ def colour_mirrors():
 
 def bent_light():
     """An arch of wedges: each one bends the light a little more."""
-    b = Model("Base"); z = plinth(b, .60)
+    b = Model("Base"); z = plinth(b, .86, 56)
     # long bar that carries both feet
-    b.slab(rounded(rect(1.50, .30), .06, 3), z + .003, z + .055, "Frame", .012)
+    b.slab(rounded(rect(1.44, .28), .06, 3), z + .003, z + .055, "Frame", .012)
     out = []
     c = V((0, 0, .60))
     zf = z + .06
