@@ -19,6 +19,8 @@ namespace PrismPulse.UI.Editor
         {
             WriteAccents();
             AssetDatabase.Refresh();
+            // The layout remembers a missing style sheet, so read it again once the colours exist.
+            AssetDatabase.ImportAsset(Root + "Layout/GameUI.uxml", ImportAssetOptions.ForceUpdate);
 
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
             if (panel == null)

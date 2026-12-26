@@ -175,10 +175,14 @@ namespace PrismPulse.UI
             var before = Screen;
             Screen = screen;
             foreach (var pair in _screens) pair.Value.EnableInClassList("on", pair.Key == screen);
+            if (screen != UiScreen.None) Redraw(_screens[screen]);
             if (before == UiScreen.Settings && screen != UiScreen.Settings) SaveRequested?.Invoke();
             UpdateViewports();
             ScreenChanged?.Invoke(screen);
         }
+
+        /// <summary>Drawings read their colour while drawing, and a change of colour alone doesn't make Unity draw them again.</summary>
+        private static void Redraw(VisualElement parent) => parent.Query<Drawing>().ForEach(d => d.MarkDirtyRepaint());
 
         private void SetAccent(int chapter)
         {
@@ -236,6 +240,8 @@ namespace PrismPulse.UI
             _app.EnableInClassList("landscape", _landscape);
             _app.EnableInClassList("portrait", !_landscape);
             _app.EnableInClassList("wide", width >= 640f);
+            _app.EnableInClassList("roomy", !_landscape && width >= 600f && height >= 860f);
+            _app.EnableInClassList("tall", !_landscape && height / width > 1.95f);
             _app.EnableInClassList("low", _landscape && height < 500f);
 
             // Next to a notch or home bar a small gap is enough; at a plain edge the content needs its own margin.

@@ -29,7 +29,7 @@ namespace PrismPulse.UI
         public const string LeaveIt = "Leave it";
         public const string SkipIt = "Skip it";
         public const string OfferHint = "Tricky one. Want a free hint?";
-        public const string OfferLeave = "Leave it for later? Another level opens, and this one waits.";
+        public const string OfferLeave = "Leave it for later? It will wait for you.";
         public const string OfferSkip = "Not your puzzle? Skipping is free.";
 
         public const string Music = "Music";
@@ -111,7 +111,7 @@ namespace PrismPulse.UI
             : info.Mode == PlayMode.Daily ? Date(info.Day) : "Puzzle " + N(info.Step);
 
         public static string Moves(int moves) => N(moves);
-        public static string MovesWord(int moves) => moves == 1 ? "move" : "moves";
+        public static string MovesWord(int moves) => moves == 1 ? "move," : "moves,";
         public static string Par(int par) => "par " + N(par);
         public static string Crystals(int lit, int total) => N(lit) + " / " + N(total);
 

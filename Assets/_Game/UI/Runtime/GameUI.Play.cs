@@ -8,7 +8,8 @@ namespace PrismPulse.UI
     /// <summary>The play screen, the solved sheet and the end of a chapter.</summary>
     public sealed partial class GameUI
     {
-        private const int StarPause = 220;
+        private const int FirstStar = 120;
+        private const int StarPause = 200;
 
         private readonly List<IVisualElementScheduledItem> _solvedShow = new List<IVisualElementScheduledItem>();
         private readonly Icon[] _stars = new Icon[3];
@@ -217,11 +218,11 @@ namespace PrismPulse.UI
             for (int i = 0; i < stars; i++)
             {
                 int star = i;
-                Later(250 + StarPause * i, () => { LightStar(star); Sound?.Invoke(UiSound.Star); });
+                Later(FirstStar + StarPause * i, () => { LightStar(star); Sound?.Invoke(UiSound.Star); });
             }
-            if (newShard > 0) Later(400 + StarPause * stars, LightShard);
+            if (newShard > 0) Later(FirstStar + 150 + StarPause * stars, LightShard);
 
-            void LightStar(int i) { _stars[i].RemoveFromClassList("waiting"); _stars[i].AddToClassList("lit"); }
+            void LightStar(int i) { _stars[i].RemoveFromClassList("waiting"); _stars[i].AddToClassList("lit"); _stars[i].MarkDirtyRepaint(); }
             void LightShard()
             {
                 if (newShard == 0) return;
