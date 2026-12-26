@@ -342,7 +342,7 @@ namespace PrismPulse.App
 
         private void ShowMonument(bool finished)
         {
-            int chapter = finished ? _ui.Chapter : _progress.CurrentChapter;
+            int chapter = _ui.Chapter;
             int lit = _progress.ShardsIn(chapter);
             int fresh = finished ? lit : _shardChapter == chapter && _shardsShown >= 0 ? Mathf.Max(0, lit - _shardsShown) : 0;
             _monument.Show(chapter, lit, fresh, _ui.MonumentViewport);
