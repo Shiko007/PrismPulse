@@ -18,7 +18,7 @@ namespace PrismPulse.Board
         [SerializeField] internal MeshRenderer _beamRenderer, _fxRenderer;
 
         private const float TileWave = 0.035f, LightAfterTurn = 0.09f, LightAfterCarry = 0.12f, EntranceLight = 0.45f;
-        private const float GuideGain = 0.12f, PreviewGain = 0.3f;
+        private const float GuideGain = 0.06f, PreviewGain = 0.15f;
         private const float WaveTime = 1.2f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f, TapReach = 0.3f;
 
         /// <summary>The player asks for a move. Validate it, change the session, then call Apply. If Apply is not called, a dragged piece returns.</summary>
