@@ -264,7 +264,25 @@ namespace PrismPulse.UI.Editor
             picture.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
             RenderTexture.active = previous;
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.EncodeToPNG());
+            CheckStars(picture);
             UnityEngine.Object.DestroyImmediate(picture);
+        }
+
+        /// <summary>Reads the picture itself: the classes can be right while the stars are still drawn in the old colour.</summary>
+        private static void CheckStars(Texture2D picture)
+        {
+            if (_ui.Screen != UiScreen.Solved) return;
+            var root = _ui.GetComponent<UIDocument>().rootVisualElement;
+            int gold = 0, lit = 0;
+            for (int i = 1; i <= 3; i++)
+            {
+                var star = root.Q<Icon>("star" + i);
+                if (star.ClassListContains("lit")) lit++;
+                Vector2 at = star.worldBound.center / root.worldBound.size;
+                var c = picture.GetPixel(Mathf.RoundToInt(at.x * picture.width), Mathf.RoundToInt((1f - at.y) * picture.height));
+                if (c.r > 0.85f && c.g > 0.65f && c.b < 0.6f) gold++;
+            }
+            if (lit == 0 || gold != lit) Complain("stars lit " + lit + ", but golden in the picture " + gold);
         }
 
         private static void Finish()
