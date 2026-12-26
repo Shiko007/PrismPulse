@@ -1,0 +1,533 @@
+using System;
+using System.Collections.Generic;
+using PrismPulse.Core.Board;
+using PrismPulse.Core.Light;
+using PrismPulse.Core.Puzzle;
+
+namespace PrismPulse.Core.Generation
+{
+    /// <summary>
+    /// Builds a solved board, scrambles it, and improves it step by step: change something, rate the result
+    /// with simulated players, keep it if it is closer to the wish list. Integer decisions and a work
+    /// budget instead of a clock, so the same spec and seed give the same level on every device.
+    /// </summary>
+    public static class LevelGenerator
+    {
+        public static LevelData Generate(LevelSpec spec, ulong seed)
+        {
+            if (spec == null) throw new ArgumentNullException(nameof(spec));
+            var workshop = new Workshop(spec, seed);
+            return workshop.Run() ?? Fallback(spec, seed);
+        }
+
+        // Proven once and for all; only used if the search finds nothing at all.
+        private const string Spare = "spare|0|0||24.5|5x7|M1* . . . ./. . L2c # ./M1* . S0* . S0*/. . . . ./M1* . S1* . ./M0* S0* M0* M0 Tc/. Tc Tc . .|t12 t14 t22 t20 t27 t25 t26";
+
+        private static LevelData Fallback(LevelSpec spec, ulong seed)
+        {
+            // Loosen the wishes and try again with small, plain boards before using a spare.
+            for (int i = 1; i <= 4; i++)
+            {
+                var plain = LevelSpec.ForTheme(2, 26, new Rng(seed + (ulong)i));
+                plain.Id = spec.Id; plain.Chapter = spec.Chapter; plain.Number = spec.Number; plain.Tag = spec.Tag;
+                var level = new Workshop(plain, seed + (ulong)i).Run();
+                if (level != null) return level;
+            }
+            var spare = LevelCodec.Read(Spare);
+            spare.Id = spec.Id; spare.Chapter = spec.Chapter; spare.Number = spec.Number; spare.Tag = spec.Tag ?? "";
+            return spare;
+        }
+    }
+
+    /// <summary>One generation run. Public so that the offline forge can look at the ratings.</summary>
+    public sealed class Workshop
+    {
+        private const int Bad = -1000000;
+
+        private sealed class Draft
+        {
+            public BoardState Solved;
+            public ulong Scramble;
+            public BoardState Start;
+            public LevelRating Rating;
+            public int Score = Bad;
+            public Draft Clone() => new Draft { Solved = Solved.Clone(), Scramble = Scramble };
+        }
+
+        private readonly LevelSpec _spec;
+        private readonly Rng _rng;
+        private readonly LevelRater _rater = new LevelRater();
+        private readonly LevelSolver _solver = new LevelSolver();
+        private readonly LightTracer _tracer = new LightTracer();
+        private readonly LightMap _map = new LightMap();
+        private readonly List<int> _cells = new List<int>();
+        private readonly int _requiredMask;
+        private readonly int _extraMask;
+        private int _work;
+
+        /// <summary>The rating of the level that Run returned.</summary>
+        public LevelRating Rating { get; private set; }
+        public int Work => _work;
+        /// <summary>How well the result fits the wish list; higher is better, 0 is about perfect.</summary>
+        public int Fit { get; private set; }
+
+        public Workshop(LevelSpec spec, ulong seed)
+        {
+            _spec = spec;
+            _rng = new Rng(seed);
+            foreach (var k in spec.Required) _requiredMask |= 1 << (int)k;
+            foreach (var k in spec.ExtraKinds) _extraMask |= 1 << (int)k;
+        }
+
+        /// <summary>The best level found, or null if nothing met the hard rules.</summary>
+        public LevelData Run()
+        {
+            Draft best = null;
+            while (_work < _spec.WorkLimit)
+            {
+                var d = Improve();
+                if (d == null) continue;
+                if (IsSound(d) && (best == null || d.Score > best.Score)) best = d;
+                if (best != null && best.Score > -120) break;
+            }
+            return best == null ? null : Finish(best);
+        }
+
+        /// <summary>Hard rules, checked again at the end.</summary>
+        private bool IsSound(Draft d)
+        {
+            var r = d.Rating;
+            return d.Score > Bad && r.Complete && r.Solutions > 0 && !r.FollowerSolves && r.Par >= Math.Min(4, _spec.MinPar)
+                   && MissingWishes(r) == 0;
+        }
+
+        private int MissingWishes(in LevelRating r)
+        {
+            int missing = Bits(_requiredMask & ~r.NeededKinds);
+            missing += Math.Max(0, _spec.MinExtraKinds - Bits(_extraMask & r.NeededKinds));
+            if (_spec.RequireCarry && !r.NeedsCarry) missing++;
+            if (_spec.RequireMixing && !r.NeedsMixing) missing++;
+            return missing;
+        }
+
+        private static int Bits(int v)
+        {
+            int n = 0;
+            for (; v != 0; v &= v - 1) n++;
+            return n;
+        }
+
+        private LevelData Finish(Draft d)
+        {
+            var solution = _solver.Solve(d.Start, 400000);
+            if (solution == null || solution.Length < 1) return null;
+            Rating = d.Rating;
+            Fit = d.Score;
+            return new LevelData
+            {
+                Id = _spec.Id, Chapter = _spec.Chapter, Number = _spec.Number, Tag = _spec.Tag ?? "",
+                Start = d.Start, Solution = solution, Par = solution.Length, Difficulty = d.Rating.Difficulty
+            };
+        }
+
+        private Draft Improve()
+        {
+            _work += 50;
+            var now = Sketch();
+            if (now == null) return null;
+            Judge(now);
+            var best = now;
+            int steps = _spec.Steps;
+            for (int i = 0; i < steps && _work < _spec.WorkLimit; i++)
+            {
+                var next = now.Clone();
+                if (!Change(next)) { _work += 2; continue; }
+                if (_rng.Chance(25)) Change(next);
+                Judge(next);
+                if (next.Score <= Bad) continue;
+                int heat = 160 * (steps - i) / steps + 1;
+                if (next.Score > now.Score - _rng.Below(heat)) now = next;
+                if (now.Score > best.Score) best = now;
+                if (i > steps / 3 && best.Score > -25) break;
+            }
+            return best;
+        }
+
+        // ---- Judging
+
+        private void Judge(Draft d)
+        {
+            d.Score = Bad;
+            _work += 12;
+            var b = d.Solved;
+            if (!Retarget(b)) return;
+            if (!Inventory(b, out int clutter)) return;
+            d.Start = ScrambleBoard(b, d.Scramble);
+            _tracer.Trace(d.Start, _map);
+            if (_map.Solved) return;
+            int litAtStart = _map.LitTargets, targets = _map.TargetCount;
+
+            var r = _rater.Rate(d.Start, _spec.RateLimit);
+            _work += Math.Min(r.Positions, _spec.RateLimit);
+            d.Rating = r;
+            if (!r.Complete || r.Solutions == 0) return;
+
+            int score = -Math.Abs(r.Score - _spec.Difficulty * 10);
+            score -= MissingWishes(r) * 900;
+            if (r.FollowerSolves) score -= 700;
+            score -= Math.Max(0, _spec.MinPar - r.Par) * 160;
+            score -= Math.Max(0, r.Par - _spec.MaxPar) * 90;
+            score -= Math.Min(r.Solutions - 1, 6) * 28;
+            score -= r.Idle * 45;
+            score -= clutter;
+            score += Math.Min(r.Shared, 3) * 14;
+            if (litAtStart * 2 > targets) score -= 60;
+            // Taps that only finish a long turn are busywork.
+            score -= Math.Max(0, r.Par - r.UsedMovable - 1) * 22;
+            d.Score = score;
+        }
+
+        // Crystals want what they get in the solved board. False if one stays dark.
+        private bool Retarget(BoardState b)
+        {
+            _tracer.Trace(b, _map);
+            for (int i = 0; i < b.Count; i++)
+                if (b.Cells[i].Kind == PieceKind.Target)
+                {
+                    if (_map.Arriving[i] == LightColor.None) return false;
+                    b.Cells[i].Color = _map.Arriving[i];
+                }
+            return true;
+        }
+
+        // Counts against the wish list, and a price for things that make the board look careless.
+        private bool Inventory(BoardState b, out int clutter)
+        {
+            int lamps = 0, targets = 0, pieces = 0, walls = 0, sockets = 0, colors = 0, carried = 0, still = 0;
+            clutter = 0;
+            for (int i = 0; i < b.Count; i++)
+            {
+                if (b.Sockets[i]) sockets++;
+                var c = b.Cells[i];
+                if (c.IsEmpty) continue;
+                if (b.Sockets[i]) { if (!IsOptic(c.Kind)) return false; carried++; }
+                switch (c.Kind)
+                {
+                    case PieceKind.Source: lamps++; break;
+                    case PieceKind.Target: targets++; colors |= 1 << (int)c.Color; break;
+                    case PieceKind.Wall: walls++; break;
+                    default:
+                        pieces++;
+                        if (!c.CanTurn && !b.Sockets[i] && c.Kind != PieceKind.Filter) still++;
+                        break;
+                }
+            }
+            if (lamps < _spec.MinLamps || lamps > _spec.MaxLamps || targets < _spec.MinTargets || targets > _spec.MaxTargets) return false;
+            if (pieces > _spec.MaxPieces || walls > _spec.MaxWalls || sockets > _spec.MaxSockets) return false;
+            if (sockets > 0 && (carried == 0 || carried == sockets)) return false;
+            clutter = walls * 7 + Math.Max(0, still - 2) * 20;
+            if (_spec.LampColors.Length > 1 && targets > 1 && Bits(colors) == 1) clutter += 60;
+
+            // Bare edges make a board look unfinished.
+            for (int row = 0; row < b.Height; row += b.Height - 1) if (IsBare(b, row * b.Width, 1, b.Width)) clutter += 50;
+            for (int col = 0; col < b.Width; col += b.Width - 1) if (IsBare(b, col, b.Width, b.Height)) clutter += 50;
+            int occupied = 0, paired = 0, twins = 0;
+            for (int i = 0; i < b.Count; i++)
+            {
+                if (b.Cells[i].IsEmpty && !b.Sockets[i]) continue;
+                occupied++;
+                int m = Mirrored(b, i);
+                if (!b.Cells[m].IsEmpty || b.Sockets[m]) paired++;
+                if (b.Cells[m].Kind == b.Cells[i].Kind) twins++;
+            }
+            if (occupied * 4 < b.Count) clutter += 40;
+            if (_spec.Symmetry != LevelSymmetry.None) clutter += (occupied - paired) * 40 + (occupied - twins) * 12;
+            return true;
+        }
+
+        private int Mirrored(BoardState b, int i) =>
+            _spec.Symmetry == LevelSymmetry.HalfTurn ? b.Count - 1 - i : b.Index(b.Width - 1 - b.Col(i), b.Row(i));
+
+        private static bool IsBare(BoardState b, int start, int step, int count)
+        {
+            for (int k = 0; k < count; k++)
+                if (!b.Cells[start + k * step].IsEmpty || b.Sockets[start + k * step]) return false;
+            return true;
+        }
+
+        // The mess depends only on the draft's scramble number and the cell, so small changes stay small.
+        private static BoardState ScrambleBoard(BoardState solved, ulong scramble)
+        {
+            var b = solved.Clone();
+            for (int i = 0; i < b.Count; i++)
+            {
+                if (!b.CanTurn(i)) continue;
+                int h = (int)(Rng.Hash(scramble + (ulong)i * 0x9E37UL) >> 40) % 100;
+                int period = OpticCatalog.Period(b.Cells[i].Kind);
+                if (period == 2) { if (h < 72) b.Turn(i, 1); }
+                else b.Turn(i, h < 50 ? 3 : h < 78 ? 2 : h < 84 ? 1 : 0); // turned back by 1, 2 or 3 taps
+            }
+            int last = -1;
+            for (int i = 0; i < b.Count; i++)
+            {
+                if (!b.Sockets[i]) continue;
+                if (last >= 0 && (Rng.Hash(scramble ^ (ulong)i * 0xC2B2AE35UL) >> 40) % 100 < 70) b.Swap(i, last);
+                last = i;
+            }
+            return b;
+        }
+
+        // ---- Drawing
+
+        private Draft Sketch()
+        {
+            var b = new BoardState(_spec.Width, _spec.Height);
+            int lamps = _rng.Range(_spec.MinLamps, _spec.MaxLamps);
+            for (int k = 0; k < lamps; k++)
+            {
+                int cell = _rng.Below(b.Count);
+                if (!b.Cells[cell].IsEmpty) { k--; continue; }
+                b.Cells[cell] = Lamp(b, cell);
+            }
+            foreach (var kind in _spec.Required) Put(b, LitCell(b), kind);
+            for (int k = 0; k < _spec.MinExtraKinds; k++) Put(b, LitCell(b), _spec.ExtraKinds[_rng.Below(_spec.ExtraKinds.Length)]);
+            int pieces = Math.Max(3, _spec.MaxPieces / 2);
+            for (int k = 0; k < pieces; k++) Put(b, _rng.Chance(75) ? LitCell(b) : AnyCell(b), RandomKind());
+            if (_spec.MaxSockets > 0)
+                for (int k = 0; k < 3; k++) ToggleSocket(b, k > 0);
+            int targets = _rng.Range(_spec.MinTargets, _spec.MaxTargets);
+            for (int k = 0; k < targets; k++)
+            {
+                int cell = LitCell(b);
+                if (cell < 0) return null;
+                b.Cells[cell] = new Cell { Kind = PieceKind.Target, Color = LightColor.White };
+            }
+            // A later crystal may stand in the way of an earlier one.
+            _tracer.Trace(b, _map);
+            int kept = 0;
+            for (int i = 0; i < b.Count; i++)
+                if (b.Cells[i].Kind == PieceKind.Target)
+                {
+                    if (_map.Arriving[i] == LightColor.None) b.Cells[i] = default;
+                    else kept++;
+                }
+            for (int guard = 0; kept < _spec.MinTargets && guard < 6; guard++)
+            {
+                int cell = LitCell(b);
+                if (cell < 0) return null;
+                b.Cells[cell] = new Cell { Kind = PieceKind.Target, Color = LightColor.White };
+                if (Retarget(b)) kept++;
+                else b.Cells[cell] = default;
+            }
+            return kept < _spec.MinTargets ? null : new Draft { Solved = b, Scramble = _rng.Next() };
+        }
+
+        private Cell Lamp(BoardState b, int cell)
+        {
+            int rot = 0;
+            for (int tries = 0; tries < 6; tries++)
+            {
+                rot = _rng.Below(4);
+                int next = b.Step(cell, Dir.N.Turn(rot));
+                if (next >= 0 && b.Step(next, Dir.N.Turn(rot)) >= 0) break;
+            }
+            return new Cell
+            {
+                Kind = PieceKind.Source, Rotation = (byte)rot,
+                Color = _spec.LampColors[_rng.Below(_spec.LampColors.Length)], CanTurn = _rng.Chance(_spec.LampsTurnPercent)
+            };
+        }
+
+        private PieceKind RandomKind()
+        {
+            int total = 0;
+            foreach (int w in _spec.KindWeights) total += w;
+            int pick = _rng.Below(total);
+            for (int k = 0; k < _spec.KindWeights.Length; k++)
+                if ((pick -= _spec.KindWeights[k]) < 0) return (PieceKind)k;
+            return PieceKind.Mirror;
+        }
+
+        private bool Put(BoardState b, int cell, PieceKind kind)
+        {
+            if (cell < 0 || !b.Cells[cell].IsEmpty) return false;
+            if (kind == PieceKind.Fiber)
+            {
+                int other = AnyCell(b);
+                if (other < 0 || other == cell) return false;
+                byte link = 1;
+                for (int i = 0; i < b.Count; i++)
+                    if (b.Cells[i].Kind == PieceKind.Fiber && b.Cells[i].Link == link) { link++; i = -1; }
+                if (link > 3) return false;
+                b.Cells[cell] = Piece(kind);
+                b.Cells[other] = Piece(kind);
+                b.Cells[cell].Link = b.Cells[other].Link = link;
+                return true;
+            }
+            b.Cells[cell] = Piece(kind);
+            return true;
+        }
+
+        private Cell Piece(PieceKind kind)
+        {
+            int period = OpticCatalog.Period(kind);
+            var c = new Cell { Kind = kind, Rotation = (byte)_rng.Below(period), CanTurn = period > 1 && !_rng.Chance(8) };
+            if (kind == PieceKind.Filter || kind == PieceKind.Dichroic) c.Color = GlassColor();
+            return c;
+        }
+
+        private LightColor GlassColor() =>
+            _rng.Chance(80) ? (LightColor)(1 << _rng.Below(3)) : (LightColor)(7 ^ 1 << _rng.Below(3));
+
+        private int LitCell(BoardState b)
+        {
+            _tracer.Trace(b, _map);
+            _cells.Clear();
+            for (int i = 0; i < b.Count; i++)
+                if (b.Cells[i].IsEmpty && _map.Arriving[i] != LightColor.None) _cells.Add(i);
+            return _cells.Count == 0 ? -1 : _cells[_rng.Below(_cells.Count)];
+        }
+
+        // A free cell in sight of some piece, so that what stands there can matter.
+        private int AnyCell(BoardState b)
+        {
+            for (int tries = 0; tries < 12; tries++)
+            {
+                int from = _rng.Below(b.Count);
+                if (b.Cells[from].IsEmpty || b.Cells[from].Kind == PieceKind.Target) continue;
+                bool bends = b.Cells[from].Kind == PieceKind.Wedge || b.Cells[from].Kind == PieceKind.FlatMirror;
+                var dir = (Dir)(bends ? _rng.Below(8) : _rng.Below(4) * 2);
+                _cells.Clear();
+                for (int c = b.Step(from, dir); c >= 0 && b.Cells[c].IsEmpty; c = b.Step(c, dir)) _cells.Add(c);
+                if (_cells.Count > 0) return _cells[_rng.Below(_cells.Count)];
+            }
+            for (int tries = 0; tries < 20; tries++)
+            {
+                int c = _rng.Below(b.Count);
+                if (b.Cells[c].IsEmpty) return c;
+            }
+            return -1;
+        }
+
+        private int RandomPiece(BoardState b)
+        {
+            _cells.Clear();
+            for (int i = 0; i < b.Count; i++) if (!b.Cells[i].IsEmpty) _cells.Add(i);
+            return _cells.Count == 0 ? -1 : _cells[_rng.Below(_cells.Count)];
+        }
+
+        private static bool IsOptic(PieceKind k) => k >= PieceKind.Mirror;
+
+        private void ToggleSocket(BoardState b, bool onPiece)
+        {
+            int cell = onPiece ? RandomPiece(b) : _rng.Chance(50) ? LitCell(b) : AnyCell(b);
+            if (cell < 0 || onPiece && !IsOptic(b.Cells[cell].Kind)) return;
+            b.Sockets[cell] = !b.Sockets[cell];
+        }
+
+        private bool Change(Draft d)
+        {
+            var b = d.Solved;
+            int pick = _rng.Below(_spec.MaxSockets > 0 ? 116 : 100);
+            if (_spec.Symmetry != LevelSymmetry.None && _rng.Chance(25)) return Balance(b);
+            if (pick < 22) return Put(b, _rng.Chance(50) ? LitCell(b) : AnyCell(b), RandomKind());
+            if (pick < 34) // remove
+            {
+                int c = RandomPiece(b);
+                if (c < 0 || b.Cells[c].Kind == PieceKind.Source) return false;
+                Remove(b, c);
+                return true;
+            }
+            if (pick < 58) // move, mostly along its row or column
+            {
+                int from = RandomPiece(b);
+                if (from < 0) return false;
+                int to = from;
+                if (_rng.Chance(65))
+                {
+                    var dir = (Dir)(_rng.Below(4) * 2);
+                    for (int n = 1 + _rng.Below(3); n > 0; n--)
+                    {
+                        int next = b.Step(to, dir);
+                        if (next < 0 || !b.Cells[next].IsEmpty) break;
+                        to = next;
+                    }
+                }
+                else to = _rng.Chance(50) ? LitCell(b) : AnyCell(b);
+                if (to < 0 || to == from || !b.Cells[to].IsEmpty) return false;
+                b.Swap(from, to);
+                bool socket = b.Sockets[from];
+                b.Sockets[from] = b.Sockets[to];
+                b.Sockets[to] = socket;
+                return true;
+            }
+            if (pick < 70) // turn in the solved board
+            {
+                int c = RandomPiece(b);
+                if (c < 0 || OpticCatalog.Period(b.Cells[c].Kind) < 2) return false;
+                b.Turn(c, 1 + _rng.Below(3));
+                return true;
+            }
+            if (pick < 78) // another kind, colour or right to turn
+            {
+                int c = RandomPiece(b);
+                if (c < 0) return false;
+                switch (b.Cells[c].Kind)
+                {
+                    case PieceKind.Source: b.Cells[c] = Lamp(b, c); return true;
+                    case PieceKind.Target: case PieceKind.Fiber: return false;
+                    default:
+                    {
+                        var kind = RandomKind();
+                        if (kind == PieceKind.Fiber || kind == PieceKind.Wall && b.Sockets[c]) return false;
+                        b.Cells[c] = Piece(kind);
+                        return true;
+                    }
+                }
+            }
+            if (pick < 90) // crystals
+            {
+                int cell = LitCell(b);
+                if (cell < 0) return false;
+                b.Cells[cell] = new Cell { Kind = PieceKind.Target, Color = LightColor.White };
+                if (_rng.Chance(70))
+                {
+                    _cells.Clear();
+                    for (int i = 0; i < b.Count; i++) if (b.Cells[i].Kind == PieceKind.Target && i != cell) _cells.Add(i);
+                    if (_cells.Count > 0) b.Cells[_cells[_rng.Below(_cells.Count)]] = default;
+                }
+                return true;
+            }
+            if (pick < 100) { d.Scramble = _rng.Next(); return true; }
+            ToggleSocket(b, _rng.Chance(60));
+            return true;
+        }
+
+        private static void Remove(BoardState b, int c)
+        {
+            if (b.Cells[c].Kind == PieceKind.Fiber)
+            {
+                int other = b.FiberPartner(c);
+                if (other >= 0) { b.Cells[other] = default; b.Sockets[other] = false; }
+            }
+            b.Cells[c] = default;
+            b.Sockets[c] = false;
+        }
+
+        // Give a lonely piece a twin on the other side.
+        private bool Balance(BoardState b)
+        {
+            int c = RandomPiece(b);
+            if (c < 0) return false;
+            int m = Mirrored(b, c);
+            if (m == c || b.Cells[m].Kind == b.Cells[c].Kind) return false;
+            var kind = b.Cells[c].Kind;
+            if (kind == PieceKind.Fiber || b.Cells[m].Kind == PieceKind.Fiber) return false;
+            if (!b.Cells[m].IsEmpty && b.Cells[m].Kind < PieceKind.Mirror) return false;
+            b.Cells[m] = kind == PieceKind.Source ? Lamp(b, m)
+                : kind == PieceKind.Target ? new Cell { Kind = kind, Color = LightColor.White } : Piece(kind);
+            b.Sockets[m] = b.Sockets[c] && IsOptic(kind);
+            return true;
+        }
+    }
+}
