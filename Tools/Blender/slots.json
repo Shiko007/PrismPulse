@@ -1,0 +1,631 @@
+{
+ "Pieces/Wall": [
+  "Frame",
+  "Stone"
+ ],
+ "Pieces/Source": [
+  "Frame",
+  "Glow"
+ ],
+ "Pieces/Target": [
+  "Frame",
+  "Glass",
+  "Glow"
+ ],
+ "Pieces/Mirror": [
+  "Frame",
+  "Mirror"
+ ],
+ "Pieces/FlatMirror": [
+  "Frame",
+  "Mirror"
+ ],
+ "Pieces/Splitter": [
+  "Frame",
+  "Glass",
+  "Mirror"
+ ],
+ "Pieces/Filter": [
+  "Frame",
+  "Glass"
+ ],
+ "Pieces/Prism": [
+  "Frame",
+  "Glass",
+  "Glow"
+ ],
+ "Pieces/Dichroic": [
+  "Frame",
+  "Glass",
+  "Glow"
+ ],
+ "Pieces/Wedge": [
+  "Frame",
+  "Glass",
+  "Glow"
+ ],
+ "Pieces/Fiber": [
+  "Frame",
+  "Glass",
+  "Glow"
+ ],
+ "Mounts/MountTurn": [
+  "Frame",
+  "Glow"
+ ],
+ "Mounts/MountFixed": [
+  "Frame"
+ ],
+ "Mounts/MountCarry": [
+  "Frame"
+ ],
+ "Mounts/MountCarryTurn": [
+  "Frame",
+  "Glow"
+ ],
+ "Board/Tile": [
+  "Frame",
+  "Stone"
+ ],
+ "Board/Socket": [
+  "Frame",
+  "Glow"
+ ],
+ "Board/Edge": [
+  "Frame"
+ ],
+ "Board/Corner": [
+  "Frame"
+ ],
+ "Monuments/Monument01": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Mirror",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ },
+ "Monuments/Monument02": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ },
+ "Monuments/Monument03": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ },
+ "Monuments/Monument04": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ },
+ "Monuments/Monument05": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ },
+ "Monuments/Monument06": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ },
+ "Monuments/Monument07": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ },
+ "Monuments/Monument08": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ },
+ "Monuments/Monument09": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ },
+ "Monuments/Monument10": {
+  "Base": [
+   "Frame",
+   "Glow",
+   "Stone"
+  ],
+  "Shard_01": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_02": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_03": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_04": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_05": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_06": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_07": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_08": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_09": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_10": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_11": [
+   "Glass",
+   "Glow"
+  ],
+  "Shard_12": [
+   "Glass",
+   "Glow"
+  ]
+ }
+}
