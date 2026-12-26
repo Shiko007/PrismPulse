@@ -1,0 +1,1 @@
+{ "name": "PrismPulse.Audio.Editor", "rootNamespace": "PrismPulse.Audio.Editor", "references": ["PrismPulse.Audio"], "includePlatforms": ["Editor"], "autoReferenced": false }

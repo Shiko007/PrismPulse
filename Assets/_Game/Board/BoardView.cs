@@ -1,0 +1,798 @@
+using System;
+using System.Collections.Generic;
+using PrismPulse.Core.Board;
+using PrismPulse.Core.Light;
+using PrismPulse.Core.Puzzle;
+using UnityEngine;
+
+namespace PrismPulse.Board
+{
+    /// <summary>
+    /// Draws a puzzle and turns touches into move requests. It never changes the session: the App validates a
+    /// requested move and then calls <see cref="Apply"/>.
+    /// </summary>
+    public sealed class BoardView : MonoBehaviour
+    {
+        [SerializeField] internal BoardStage _stage;
+        [SerializeField] internal PieceLibrary _library;
+        [SerializeField] internal MeshRenderer _beamRenderer, _fxRenderer;
+
+        private const float TileWave = 0.035f, LightAfterTurn = 0.09f, LightAfterCarry = 0.12f, EntranceLight = 0.45f;
+        private const float WaveTime = 1.2f, DragStart = 0.16f, TouchReach = 0.95f, TurnReach = 0.75f, SnapReach = 0.72f, FingerOffset = 0.35f;
+
+        /// <summary>The player asks for a move. Validate it, change the session, then call Apply. If Apply is not called, a dragged piece returns.</summary>
+        public event Action<Move> MoveRequested;
+        /// <summary>Lit and total targets, raised as light visibly reaches or leaves a target, one target at a time.</summary>
+        public event Action<int, int> TargetsChanged;
+        public event Action PieceGrabbed;
+        /// <summary>The player tapped something that cannot turn.</summary>
+        public event Action IllegalTap;
+        /// <summary>Set by the App: is a screen point (pixels, origin bottom left) covered by UI?</summary>
+        public Func<Vector2, bool> IsPointerOverUI;
+
+        private static readonly int WaveId = Shader.PropertyToID("_BoardWave"), WaveColorId = Shader.PropertyToID("_BoardWaveColor"),
+            BaseId = Shader.PropertyToID("_Base"), ColorId = Shader.PropertyToID("_Color");
+
+        private readonly Dictionary<int, Stack<PieceView>> _pool = new Dictionary<int, Stack<PieceView>>();
+        private readonly List<PieceView> _active = new List<PieceView>(64);
+        private readonly List<Transform> _tiles = new List<Transform>(64), _edges = new List<Transform>(32), _corners = new List<Transform>(4), _sockets = new List<Transform>(16);
+        private PieceView[] _at = new PieceView[0];
+        private float[] _lightAt = new float[0], _flareAt = new float[0], _burstAt = new float[0];
+        private bool[] _lightPending = new bool[0];
+
+        private BoardInput _input;
+        private BeamLayer _beams;
+        private FxLayer _fx;
+        private LightPool _pool2D;
+        private Material _slate, _rim, _socketGlow;
+        private Transform _content;
+        private PuzzleSession _session;
+        private Rect _viewport = new Rect(0, 0, 1, 1);
+        private int _pixelWidth, _pixelHeight, _themeVersion = -1;
+        private bool _inputEnabled = true, _colorSymbols, _reducedMotion;
+
+        private float _shownAt;
+        private bool _tilesMoving, _piecesMoving, _fxDirty, _anyLightPending;
+        private float _poolUntil;
+        private int _litShown;
+
+        private int _pressed = -1, _drop = -1;
+        private bool _dragging, _touch, _applied;
+        private Vector3 _pressPoint, _grabOffset;
+
+        private bool _hasHint;
+        private Move _hint;
+        private float _hintAt;
+        private PieceView _ghost;
+
+        private Action _finished;
+        private float _waveAt = -1;
+        private bool _solving;
+
+        public bool InputEnabled
+        {
+            get => _inputEnabled;
+            set
+            {
+                _inputEnabled = value;
+                RefreshInput();
+            }
+        }
+
+        public bool ColorSymbols { get => _colorSymbols; set { _colorSymbols = value; _fxDirty = true; } }
+
+        public bool ReducedMotion
+        {
+            get => _reducedMotion;
+            set
+            {
+                _reducedMotion = value;
+                _stage.ReducedMotion = value;
+            }
+        }
+
+        public bool IsShown => _session != null;
+
+        // ---------------------------------------------------------------- lifetime
+
+        private void Awake() => Prepare();
+        private void OnEnable() => RefreshInput();
+        private void OnDisable() => _input?.Disable();
+        private void OnApplicationFocus(bool focus) { if (!focus) _input?.Cancel(); }
+        private void OnApplicationPause(bool paused) { if (paused) _input?.Cancel(); }
+
+        private void Prepare()
+        {
+            if (_content != null) return;
+            _content = new GameObject("Board content") { hideFlags = HideFlags.DontSave }.transform;
+            _content.SetParent(transform, false);
+            _input = new BoardInput(this);
+            _beams = new BeamLayer();
+            _fx = new FxLayer();
+            _pool2D = new LightPool();
+            _slate = new Material(_library.Slate) { hideFlags = HideFlags.HideAndDontSave };
+            _rim = new Material(_library.Rim) { hideFlags = HideFlags.HideAndDontSave };
+            _socketGlow = new Material(_library.SocketGlow) { hideFlags = HideFlags.HideAndDontSave };
+            _beamRenderer.GetComponent<MeshFilter>().sharedMesh = _beams.Mesh;
+            _fxRenderer.GetComponent<MeshFilter>().sharedMesh = _fx.Mesh;
+            _beamRenderer.sharedMaterial = _library.Beam;
+            _fxRenderer.sharedMaterial = _library.Fx;
+            Shader.SetGlobalVector(WaveId, Vector4.zero);
+            _pool2D.Prepare(7, 7);
+            SetVisible(false);
+        }
+
+        private void OnDestroy()
+        {
+            _input?.Dispose();
+            _beams?.Destroy();
+            _fx?.Destroy();
+            _pool2D?.Destroy();
+            foreach (var piece in _active) piece.Destroy();
+            foreach (var stack in _pool.Values)
+                foreach (var piece in stack) piece.Destroy();
+            _ghost?.Destroy();
+            DestroyImmediate(_slate);
+            DestroyImmediate(_rim);
+            DestroyImmediate(_socketGlow);
+        }
+
+        private void RefreshInput()
+        {
+            if (_input == null) return;
+            if (_inputEnabled && _session != null && isActiveAndEnabled) _input.Enable();
+            else _input.Disable();
+        }
+
+        private void SetVisible(bool visible)
+        {
+            _content.gameObject.SetActive(visible);
+            _beamRenderer.enabled = visible;
+            _fxRenderer.enabled = visible;
+        }
+
+        // ---------------------------------------------------------------- contract
+
+        public void Show(PuzzleSession session, int chapter)
+        {
+            if (session == null) throw new ArgumentNullException(nameof(session));
+            Prepare();
+            _input.Cancel();
+            _stage.SetTheme(chapter);
+            _session = session;
+            var board = session.Board;
+            _finished = null;
+            _solving = false;
+            _waveAt = -1;
+            Shader.SetGlobalVector(WaveId, Vector4.zero);
+            ClearHint();
+
+            for (int i = 0; i < _active.Count; i++) Return(_active[i]);
+            _active.Clear();
+            if (_at.Length != board.Count)
+            {
+                _at = new PieceView[board.Count];
+                _lightAt = new float[board.Count];
+                _flareAt = new float[board.Count];
+                _burstAt = new float[board.Count];
+                _lightPending = new bool[board.Count];
+            }
+            _shownAt = _stage.Clock;
+            BuildGround(board);
+            for (int i = 0; i < board.Count; i++)
+            {
+                _at[i] = null;
+                _flareAt[i] = _burstAt[i] = -1;
+                _lightPending[i] = false;
+                if (board.Cells[i].IsEmpty) continue;
+                var piece = Rent(board.Cells[i], board.CanCarry(i));
+                piece.Place(board.Cells[i], BoardSpace.Centre(board, i));
+                if (!_reducedMotion) piece.PopIn(0.16f + EntranceDelay(board, i));
+                _at[i] = piece;
+                _active.Add(piece);
+            }
+            _pool2D.Prepare(board.Width, board.Height);
+            SetVisible(true);
+            FitCamera();
+            RefreshInput();
+
+            _litShown = 0;
+            _beams.Clear();
+            RefreshLight(_reducedMotion ? 0 : EntranceLight);
+            TargetsChanged?.Invoke(0, session.Light.TargetCount);
+            _piecesMoving = _fxDirty = true;
+        }
+
+        public void Apply(Move move, bool undone)
+        {
+            if (_session == null) return;
+            _applied = true;
+            ClearHint();
+            var board = _session.Board;
+            float delay = LightAfterTurn;
+            if (move.Kind == MoveKind.Turn)
+            {
+                _at[move.From]?.TurnBy(undone ? -1 : 1, _reducedMotion);
+            }
+            else
+            {
+                (_at[move.From], _at[move.To]) = (_at[move.To], _at[move.From]);
+                _at[move.From]?.MoveTo(BoardSpace.Centre(board, move.From), _reducedMotion);
+                _at[move.To]?.MoveTo(BoardSpace.Centre(board, move.To), _reducedMotion);
+                delay = LightAfterCarry;
+            }
+            _piecesMoving = true;
+            RefreshLight(_reducedMotion ? 0 : delay);
+        }
+
+        public void Rebuild()
+        {
+            if (_session == null) return;
+            _input.Cancel();
+            ClearHint();
+            _finished = null;
+            _solving = false;
+            _waveAt = -1;
+            Shader.SetGlobalVector(WaveId, Vector4.zero);
+
+            // Keep every piece that is already in its place, then let the carried ones fly home.
+            var board = _session.Board;
+            for (int i = 0; i < board.Count; i++)
+            {
+                if (board.Cells[i].IsEmpty || (_at[i] != null && _at[i].Fits(board.Cells[i], board.CanCarry(i)))) continue;
+                for (int k = 0; k < board.Count; k++)
+                {
+                    if (_at[k] == null || !_at[k].Fits(board.Cells[i], board.CanCarry(i))) continue;
+                    if (!board.Cells[k].IsEmpty && _at[k].Fits(board.Cells[k], board.CanCarry(k))) continue;
+                    (_at[i], _at[k]) = (_at[k], _at[i]);
+                    _at[i].MoveTo(BoardSpace.Centre(board, i), _reducedMotion);
+                    _at[k]?.MoveTo(BoardSpace.Centre(board, k), _reducedMotion);
+                    break;
+                }
+            }
+            for (int i = 0; i < board.Count; i++)
+            {
+                if (_at[i] == null || board.Cells[i].IsEmpty) continue;
+                int period = OpticCatalog.Period(board.Cells[i].Kind);
+                int turn = ((board.Cells[i].Rotation - _at[i].Rotation) % period + period) % period;
+                if (turn == 0) continue;
+                _at[i].TurnBy(turn > period / 2 ? turn - period : turn, _reducedMotion);
+            }
+            _piecesMoving = true;
+            RefreshLight(_reducedMotion ? 0 : LightAfterCarry);
+        }
+
+        public void ShowHint(Move move)
+        {
+            if (_session == null) return;
+            ClearHint();
+            _hasHint = true;
+            _hint = move;
+            _hintAt = _stage.Clock;
+            _fxDirty = true;
+            if (move.Kind != MoveKind.Carry || _at[move.From] == null) return;
+            var cell = _session.Board.Cells[move.From];
+            _ghost = new PieceView(_library, cell.Kind, cell.CanTurn, true, _content);
+            _ghost.MakeGhost(_library.Ghost);
+            _ghost.Place(cell, BoardSpace.Centre(_session.Board, move.To));
+        }
+
+        public void ClearHint()
+        {
+            if (!_hasHint) return;
+            _hasHint = false;
+            _ghost?.Destroy();
+            _ghost = null;
+            _fxDirty = true;
+        }
+
+        public void PlaySolved(Action finished)
+        {
+            if (_session == null) { finished?.Invoke(); return; }
+            _input.Cancel();
+            ClearHint();
+            _finished = finished;
+            _solving = true;
+            _waveAt = Mathf.Max(_stage.Clock, _beams.SettledAt + 0.15f);
+            var board = _session.Board;
+            if (_reducedMotion) return;
+            for (int i = 0; i < board.Count; i++)
+                _at[i]?.Hop(_waveAt - _stage.Clock + BoardSpace.Centre(board, i).magnitude * 0.11f);
+            _piecesMoving = true;
+        }
+
+        public void SetViewport(Rect normalized)
+        {
+            _viewport = normalized;
+            FitCamera();
+        }
+
+        public void Hide()
+        {
+            if (_content == null) return;
+            _input.Cancel();
+            ClearHint();
+            _session = null;
+            _finished = null;
+            _solving = false;
+            for (int i = 0; i < _active.Count; i++) Return(_active[i]);
+            _active.Clear();
+            Array.Clear(_at, 0, _at.Length);
+            _beams.Clear();
+            _fx.Clear();
+            Shader.SetGlobalVector(WaveId, Vector4.zero);
+            SetVisible(false);
+            RefreshInput();
+        }
+
+        // ---------------------------------------------------------------- frame
+
+        private void LateUpdate() => Tick(Mathf.Min(Time.deltaTime, 0.05f));
+
+        internal void Tick(float dt)
+        {
+            if (_session == null) return;
+            float now = _stage.Clock;
+            if (_pixelWidth != _stage.Camera.pixelWidth || _pixelHeight != _stage.Camera.pixelHeight) FitCamera();
+            if (_themeVersion != _stage.ThemeVersion) ApplyTheme();
+            if (_tilesMoving) TickTiles(now - _shownAt);
+            if (_anyLightPending) TickLight(now);
+
+            bool fxFollows = false;
+            if (_piecesMoving)
+            {
+                _piecesMoving = false;
+                for (int i = 0; i < _active.Count; i++) _piecesMoving |= _active[i].Tick(dt) | _active[i].Glowing;
+                fxFollows = true;
+            }
+            if (_solving) TickWave(now);
+
+            if (_fxDirty || fxFollows) FillFx(now);
+            if (_fxDirty || fxFollows || now < _poolUntil || _pool2D.Lost)
+                _pool2D.Draw(_beams.Mesh, _library.Beam, _fx.Mesh, _library.Fx);
+            _fxDirty = false;
+        }
+
+        private void FitCamera()
+        {
+            _pixelWidth = _stage.Camera.pixelWidth;
+            _pixelHeight = _stage.Camera.pixelHeight;
+            if (_session == null) return;
+            var board = _session.Board;
+            _stage.Fit(new Bounds(new Vector3(0, 0.15f, 0), new Vector3(board.Width + 0.5f, 0.5f, board.Height + 0.5f)), _viewport);
+        }
+
+        private void ApplyTheme()
+        {
+            _themeVersion = _stage.ThemeVersion;
+            var theme = _stage.Theme;
+            _slate.SetVector(BaseId, Palette.Linear(theme.Slate));
+            _rim.SetVector(BaseId, Palette.Linear(theme.Rim));
+            _socketGlow.SetVector(ColorId, Palette.Linear(Color.Lerp(theme.Studio, Color.white, 0.25f)) * 0.30f);
+            Shader.SetGlobalVector(WaveColorId, Palette.Linear(Color.Lerp(theme.Studio, Color.white, 0.5f)));
+        }
+
+        // ---------------------------------------------------------------- ground
+
+        private static float EntranceDelay(BoardState board, int cell) =>
+            TileWave * BoardSpace.Centre(board, cell).magnitude;
+
+        private void BuildGround(BoardState board)
+        {
+            int sockets = 0;
+            for (int i = 0; i < board.Count; i++)
+            {
+                Spawn(_tiles, i, _library.Tile).localPosition = BoardSpace.Centre(board, i);
+                if (board.Sockets[i]) Spawn(_sockets, sockets++, _library.Socket).localPosition = BoardSpace.Centre(board, i);
+            }
+            Trim(_tiles, board.Count);
+            Trim(_sockets, sockets);
+
+            // Edge and corner models belong to a border cell and lie outside its north and north-east.
+            float w = (board.Width - 1) * 0.5f, h = (board.Height - 1) * 0.5f;
+            int edges = 0;
+            for (int side = 0; side < 4; side++)
+            {
+                var rotation = Quaternion.Euler(0, 90 * side, 0);
+                bool acrossX = (side & 1) == 0;
+                float along = acrossX ? w : h, reach = acrossX ? h : w;
+                for (float x = -along; x < along + 0.5f; x++)
+                {
+                    var edge = Spawn(_edges, edges++, _library.Edge);
+                    edge.localPosition = rotation * new Vector3(x, 0, reach);
+                    edge.localRotation = rotation;
+                }
+                var corner = Spawn(_corners, side, _library.Corner);
+                corner.localPosition = rotation * new Vector3(along, 0, reach);
+                corner.localRotation = rotation;
+            }
+            Trim(_edges, edges);
+            _tilesMoving = !_reducedMotion;
+            if (_tilesMoving) TickTiles(0);
+            else for (int i = 0; i < _tiles.Count; i++) _tiles[i].localScale = Vector3.one;
+        }
+
+        private Transform Spawn(List<Transform> list, int index, GameObject prefab)
+        {
+            if (index == list.Count)
+            {
+                var made = Instantiate(prefab, _content, false);
+                made.hideFlags = HideFlags.DontSave;
+                foreach (var renderer in made.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var materials = renderer.sharedMaterials;
+                    for (int i = 0; i < materials.Length; i++)
+                        materials[i] = materials[i] == _library.Slate ? _slate : materials[i] == _library.Rim ? _rim
+                            : materials[i] == _library.SocketGlow ? _socketGlow : materials[i];
+                    renderer.sharedMaterials = materials;
+                }
+                list.Add(made.transform);
+            }
+            list[index].gameObject.SetActive(true);
+            return list[index];
+        }
+
+        private static void Trim(List<Transform> list, int used)
+        {
+            for (int i = used; i < list.Count; i++) list[i].gameObject.SetActive(false);
+        }
+
+        private void TickTiles(float age)
+        {
+            var board = _session.Board;
+            _tilesMoving = false;
+            for (int i = 0; i < board.Count; i++)
+            {
+                float t = Mathf.Clamp01((age - EntranceDelay(board, i)) / 0.32f);
+                _tilesMoving |= t < 1;
+                float e = 1 - (1 - t) * (1 - t) * (1 - t);
+                var p = _tiles[i].localPosition;
+                p.y = (e - 1) * 0.6f;
+                _tiles[i].localPosition = p;
+                float s = Mathf.Lerp(0.6f, 1, e);
+                _tiles[i].localScale = new Vector3(s, 1, s);
+            }
+        }
+
+        // ---------------------------------------------------------------- pieces
+
+        private static int PoolKey(PieceKind kind, bool turn, bool carry) => (int)kind * 4 + (turn ? 1 : 0) + (carry ? 2 : 0);
+
+        private PieceView Rent(in Cell cell, bool canCarry)
+        {
+            return _pool.TryGetValue(PoolKey(cell.Kind, cell.CanTurn, canCarry), out var stack) && stack.Count > 0
+                ? stack.Pop() : new PieceView(_library, cell.Kind, cell.CanTurn, canCarry, _content);
+        }
+
+        private void Return(PieceView piece)
+        {
+            piece.Remove();
+            int key = PoolKey(piece.Kind, piece.CanTurn, piece.CanCarry);
+            if (!_pool.TryGetValue(key, out var stack)) _pool[key] = stack = new Stack<PieceView>();
+            stack.Push(piece);
+        }
+
+        // ---------------------------------------------------------------- light
+
+        private void RefreshLight(float delay)
+        {
+            var board = _session.Board;
+            float now = _stage.Clock;
+            _beams.Set(board, _session.Light, now, now + delay);
+            for (int i = 0; i < board.Count; i++)
+            {
+                if (_at[i] == null) { _flareAt[i] = -1; continue; }
+                float at = _beams.ArrivalAt(i);
+                if (_at[i].Kind == PieceKind.Fiber)
+                {
+                    int end = board.FiberPartner(i);
+                    if (end >= 0) at = Mathf.Max(at, _beams.ArrivalAt(end) + BeamLayer.FiberDelay);
+                }
+                var light = LightIn(board, i);
+                // Light that goes away is gone at once; new light waits for its front.
+                _lightAt[i] = light == LightColor.None || (light & ~_at[i].Shown) == 0 && light != _at[i].Shown ? now + Mathf.Min(delay, 0.05f) : at;
+                _lightPending[i] = _at[i].Shown != light || _at[i].Mood != MoodOf(board, i, light);
+                _anyLightPending |= _lightPending[i];
+                // Same light in a cell whose piece was exchanged: only the sparkle has to follow.
+                if (!_lightPending[i]) _flareAt[i] = light == LightColor.None ? -1 : _flareAt[i] < 0 ? now : _flareAt[i];
+            }
+            _poolUntil = Mathf.Max(_poolUntil, _beams.SettledAt + 0.3f);
+            _fxDirty = true;
+        }
+
+        private LightColor LightIn(BoardState board, int cell)
+        {
+            var light = _session.Light.Arriving[cell];
+            if (board.Cells[cell].Kind == PieceKind.Source) return board.Cells[cell].Color;
+            if (board.Cells[cell].Kind != PieceKind.Fiber) return light;
+            int end = board.FiberPartner(cell);
+            var mouth = _session.Light.In[cell * 8 + (int)Dir.S.Turn(board.Cells[cell].Rotation)];
+            return end < 0 ? mouth : mouth | _session.Light.In[end * 8 + (int)Dir.S.Turn(board.Cells[end].Rotation)];
+        }
+
+        private static Mood MoodOf(BoardState board, int cell, LightColor light)
+        {
+            if (board.Cells[cell].Kind != PieceKind.Target) return Mood.Calm;
+            var wanted = board.Cells[cell].Color;
+            return light == LightColor.None ? Mood.Wanting : light == wanted ? Mood.Satisfied : (light & ~wanted) == 0 ? Mood.Partial : Mood.Spoiled;
+        }
+
+        private void TickLight(float now)
+        {
+            var board = _session.Board;
+            _anyLightPending = false;
+            for (int i = 0; i < board.Count; i++)
+            {
+                if (!_lightPending[i]) continue;
+                if (now < _lightAt[i]) { _anyLightPending = true; continue; }
+                _lightPending[i] = false;
+                var piece = _at[i];
+                if (piece == null) continue;
+                var light = LightIn(board, i);
+                var before = piece.Mood;
+                piece.SetLight(light, MoodOf(board, i, light), false);
+                _flareAt[i] = light == LightColor.None ? -1 : now;
+                _piecesMoving = _fxDirty = true;
+                _poolUntil = Mathf.Max(_poolUntil, now + 0.3f);
+                if (before == piece.Mood || (before != Mood.Satisfied && piece.Mood != Mood.Satisfied)) continue;
+                _burstAt[i] = piece.Mood == Mood.Satisfied ? now : -1;
+                _litShown += piece.Mood == Mood.Satisfied ? 1 : -1;
+                TargetsChanged?.Invoke(_litShown, _session.Light.TargetCount);
+                if (_session == null) return; // a listener hid the board
+            }
+        }
+
+        // ---------------------------------------------------------------- marks
+
+        private void FillFx(float now)
+        {
+            var board = _session.Board;
+            _fx.Begin();
+            Cables(board, now);
+            for (int i = 0; i < board.Count; i++)
+            {
+                var piece = _at[i];
+                if (piece == null) continue;
+                var ground = piece.Ground;
+                float s = piece.Scale;
+                float lift = piece.Lift;
+                _fx.Add(FxKind.Shade, ground + new Vector3(0.05f + lift * 0.2f, 0, -0.06f - lift * 0.25f), 0.62f * s + lift * 0.1f,
+                    new Vector4(0, 0, 0, Mathf.Min(1, s * s) * (1 - lift * 0.6f)), 0.35f);
+
+                bool satisfied = piece.Mood == Mood.Satisfied;
+                if (piece.Kind == PieceKind.Target)
+                {
+                    _fx.Add(FxKind.Ring, ground + new Vector3(0, 0.14f + lift, 0), 0.53f * s, Palette.Light(piece.Color, satisfied ? 1.4f : 0.9f), satisfied ? 1 : 0);
+                    if (satisfied) _fx.Add(FxKind.Pool, ground, 1.25f, Palette.Light(piece.Color, 0.9f), 0, 0, _flareAt[i]);
+                    if (_burstAt[i] >= 0 && now - _burstAt[i] < 0.8f && !_reducedMotion)
+                        _fx.Add(FxKind.Burst, ground + new Vector3(0, 0.5f, 0), 1.35f, Palette.Light(piece.Color, 1.6f), 0, 0, _burstAt[i]);
+                }
+                if (piece.Kind == PieceKind.Source) _fx.Add(FxKind.Pool, ground, 0.85f, Palette.Light(piece.Color, 0.6f));
+                if (_flareAt[i] >= 0 && piece.Kind != PieceKind.Wall)
+                {
+                    float size = satisfied ? 0.85f : piece.Kind == PieceKind.Source ? 0.62f : 0.5f;
+                    var light = piece.Kind == PieceKind.Filter ? piece.Shown & piece.Color : piece.Shown;
+                    _fx.Add(FxKind.Flare, ground + new Vector3(0, BeamLayer.Height + lift, 0), size, Palette.Light(light, light == LightColor.White ? 0.28f : 0.7f), 0, 0, _flareAt[i]);
+                }
+                Marks(board, i, piece, ground, lift, s);
+            }
+            if (_dragging)
+            {
+                SocketMarks(board);
+                var held = _at[_pressed];
+                _fx.Add(FxKind.Ring, held.Ground + new Vector3(0, held.Lift + 0.05f, 0), 0.60f, new Vector4(0.7f, 0.85f, 1.1f, 1), 0.5f);
+            }
+            if (_hasHint) HintMarks(board);
+            _fx.End();
+        }
+
+        private void Marks(BoardState board, int cell, PieceView piece, Vector3 ground, float lift, float scale)
+        {
+            if (piece.Kind == PieceKind.Fiber && piece.Link > 0)
+                _fx.Add(FxKind.Pips, ground + new Vector3(0, 0.62f + lift, -0.30f), 0.20f * scale, new Vector4(0.8f, 0.85f, 1, 1), piece.Link);
+            if (!_colorSymbols || piece.Color == LightColor.None) return;
+            _fx.Symbol(piece.Color, ground + new Vector3(0.0f, 0.62f + lift, -0.04f), 0.21f * scale);
+            // A spoiled or half-filled crystal also says what it is getting.
+            if (piece.Kind == PieceKind.Target && (piece.Mood == Mood.Spoiled || piece.Mood == Mood.Partial))
+                _fx.Symbol(piece.Shown, ground + new Vector3(0.32f, 0.62f + lift, 0.30f), 0.12f * scale);
+        }
+
+        private void Cables(BoardState board, float now)
+        {
+            const int steps = 14;
+            for (int i = 0; i < board.Count; i++)
+            {
+                if (_at[i] == null || _at[i].Kind != PieceKind.Fiber || _at[i].Scale < 0.5f) continue;
+                int end = board.FiberPartner(i);
+                if (end < i || _at[end] == null) continue;
+                Vector3 a = _at[i].Ground, b = _at[end].Ground;
+                // Leave each piece through its back, so the cable reads as part of the piece and not as a beam.
+                float reach = 0.35f + 0.22f * Vector3.Distance(a, b);
+                Vector3 ta = a - Forward(board, i) * reach, tb = b - Forward(board, end) * reach;
+                bool lit = _flareAt[i] >= 0 && _at[i].Shown != LightColor.None;
+                var color = lit ? Palette.Light(_at[i].Shown, 0.45f) : Vector4.zero;
+                bool backwards = _session.Light.In[i * 8 + (int)Dir.S.Turn(board.Cells[i].Rotation)] == LightColor.None;
+                var from = a;
+                for (int k = 1; k <= steps; k++)
+                {
+                    float t = k / (float)steps, u = 1 - t;
+                    var to = a * (u * u * u) + ta * (3 * u * u * t) + tb * (3 * u * t * t) + b * (t * t * t);
+                    var lift = new Vector3(0, 0.05f, 0);
+                    _fx.Strip(FxKind.Cable, from + lift, to + lift, 0.045f, color, backwards ? u * 2 : t * 2);
+                    from = to;
+                }
+            }
+        }
+
+        private static Vector3 Forward(BoardState board, int cell)
+        {
+            var dir = Dir.N.Turn(board.Cells[cell].Rotation);
+            return new Vector3(dir.DCol(), 0, -dir.DRow());
+        }
+
+        private void SocketMarks(BoardState board)
+        {
+            for (int i = 0; i < board.Count; i++)
+                if (board.Sockets[i])
+                    _fx.Add(FxKind.Socket, BoardSpace.Centre(board, i) + new Vector3(0, 0.06f, 0), 0.52f,
+                        i == _drop ? new Vector4(0.9f, 0.97f, 1.1f, 1) : new Vector4(0.45f, 0.6f, 0.9f, 0.8f), i == _drop ? 1 : 0);
+        }
+
+        private void HintMarks(BoardState board)
+        {
+            var gold = new Vector4(1.5f, 1.05f, 0.42f, 1);
+            var from = BoardSpace.Centre(board, _hint.From) + new Vector3(0, 0.08f, 0);
+            _fx.Add(FxKind.HintRing, from, 0.72f, gold, 0, 0, _hintAt);
+            if (_hint.Kind == MoveKind.Turn)
+            {
+                _fx.Add(FxKind.TurnArrow, from + new Vector3(0, 0.55f, 0), 0.62f, gold, 0, 0, _hintAt);
+                return;
+            }
+            var to = BoardSpace.Centre(board, _hint.To) + new Vector3(0, 0.08f, 0);
+            _fx.Add(FxKind.HintRing, to, 0.72f, gold, 0, 0, _hintAt);
+            _fx.Strip(FxKind.Path, from + new Vector3(0, 0.6f, 0), to + new Vector3(0, 0.6f, 0), 0.17f, gold, Vector3.Distance(from, to), _hintAt);
+        }
+
+        private void TickWave(float now)
+        {
+            float age = now - _waveAt;
+            if (age < 0) return;
+            float t = Mathf.Clamp01(age / (_reducedMotion ? 0.4f : WaveTime));
+            var board = _session.Board;
+            float reach = new Vector2(board.Width, board.Height).magnitude * 0.5f + 1.5f;
+            Shader.SetGlobalVector(WaveId, _reducedMotion ? Vector4.zero : new Vector4(0, 0, t * reach, (1 - t) * 0.9f));
+            if (t < 1) return;
+            _solving = false;
+            Shader.SetGlobalVector(WaveId, Vector4.zero);
+            var finished = _finished;
+            _finished = null;
+            finished?.Invoke();
+        }
+
+        // ---------------------------------------------------------------- pointer, called by BoardInput
+
+        private bool CanPlay => _session != null && _inputEnabled && !_solving && !_session.Solved;
+
+        private bool OnFloor(Vector2 screen, float height, out Vector3 point)
+        {
+            var ray = _stage.Camera.ScreenPointToRay(screen);
+            float t = (height - ray.origin.y) / ray.direction.y;
+            point = ray.origin + ray.direction * t;
+            return ray.direction.y < -0.01f;
+        }
+
+        /// <summary>The piece a touch means: the one under it, or the nearest one the player can use.</summary>
+        private int Pick(Vector3 point)
+        {
+            var board = _session.Board;
+            int under = BoardSpace.Nearest(board, point, out float distance);
+            if (distance > TouchReach) return -1;
+            if (distance <= 0.5f && _at[under] != null && (board.CanTurn(under) || board.CanCarry(under))) return under;
+            int best = distance <= 0.5f && _at[under] != null ? under : -1;
+            float bestDistance = best >= 0 ? 0.62f : TurnReach; // a fixed piece gives way only to a close neighbour
+            for (int i = 0; i < board.Count; i++)
+            {
+                if (_at[i] == null || !(board.CanTurn(i) || board.CanCarry(i))) continue;
+                var c = BoardSpace.Centre(board, i);
+                float d = new Vector2(point.x - c.x, point.z - c.z).magnitude;
+                if (d >= bestDistance) continue;
+                bestDistance = d;
+                best = i;
+            }
+            return best;
+        }
+
+        internal bool PointerDown(Vector2 screen, bool touch)
+        {
+            if (!CanPlay || (IsPointerOverUI != null && IsPointerOverUI(screen))) return false;
+            if (!OnFloor(screen, 0.2f, out var point)) return false;
+            int cell = Pick(point);
+            if (cell < 0) return false;
+            _pressed = cell;
+            _pressPoint = point;
+            _touch = touch;
+            _dragging = false;
+            _at[cell].Press(true);
+            _piecesMoving = true;
+            return true;
+        }
+
+        internal void PointerMove(Vector2 screen)
+        {
+            if (_pressed < 0 || _session == null || !OnFloor(screen, 0.2f, out var point)) return;
+            var board = _session.Board;
+            if (!_dragging)
+            {
+                if ((point - _pressPoint).sqrMagnitude < DragStart * DragStart || !board.CanCarry(_pressed)) return;
+                _dragging = true;
+                _grabOffset = BoardSpace.Centre(board, _pressed) - _pressPoint;
+                _grabOffset.y = 0;
+                _at[_pressed].Grab();
+                ClearHint();
+                PieceGrabbed?.Invoke();
+                if (_pressed < 0) return;
+            }
+            // Stay just above the finger, so the piece and its landing place can be seen.
+            var at = point + _grabOffset * 0.5f + new Vector3(0, 0, _touch ? FingerOffset : 0);
+            at.x = Mathf.Clamp(at.x, -board.Width * 0.5f - 0.2f, board.Width * 0.5f + 0.2f);
+            at.z = Mathf.Clamp(at.z, -board.Height * 0.5f - 0.2f, board.Height * 0.5f + 0.2f);
+            at.y = 0;
+            _at[_pressed].DragTo(at);
+            _drop = DropTarget(board, at);
+            _piecesMoving = true;
+        }
+
+        private static int DropTarget(BoardState board, Vector3 at)
+        {
+            int best = -1;
+            float bestDistance = SnapReach;
+            for (int i = 0; i < board.Count; i++)
+            {
+                if (!board.Sockets[i]) continue;
+                float d = Vector3.Distance(BoardSpace.Centre(board, i), at);
+                if (d >= bestDistance) continue;
+                bestDistance = d;
+                best = i;
+            }
+            return best;
+        }
+
+        internal void PointerUp(Vector2 screen)
+        {
+            if (_pressed < 0 || _session == null) return;
+            if (_dragging) PointerMove(screen);
+            int cell = _pressed, drop = _drop;
+            bool dragged = _dragging;
+            _pressed = _drop = -1;
+            _dragging = false;
+            var board = _session.Board;
+            var piece = _at[cell];
+            piece.Press(false);
+            _piecesMoving = _fxDirty = true;
+
+            if (dragged)
+            {
+                _applied = false;
+                if (drop >= 0 && drop != cell) MoveRequested?.Invoke(Move.Carry(cell, drop));
+                if (!_applied && _session != null) piece.MoveTo(BoardSpace.Centre(board, cell), _reducedMotion);
+                return;
+            }
+            // Sliding well away from a piece is a way to change your mind.
+            if (OnFloor(screen, 0.2f, out var point) && (point - _pressPoint).magnitude > 0.8f) return;
+            if (board.CanTurn(cell)) { MoveRequested?.Invoke(Move.Turn(cell)); return; }
+            piece.Shake();
+            IllegalTap?.Invoke();
+        }
+
+        internal void PointerCancel()
+        {
+            if (_pressed < 0 || _session == null) return;
+            var piece = _at[_pressed];
+            piece.Press(false);
+            if (_dragging) piece.MoveTo(BoardSpace.Centre(_session.Board, _pressed), _reducedMotion);
+            _pressed = _drop = -1;
+            _dragging = false;
+            _piecesMoving = _fxDirty = true;
+        }
+    }
+}

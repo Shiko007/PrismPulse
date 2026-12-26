@@ -1,0 +1,402 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using PrismPulse.Audio;
+using PrismPulse.Board;
+using PrismPulse.Core.Light;
+using PrismPulse.Core.Puzzle;
+using PrismPulse.Meta;
+using PrismPulse.UI;
+using UnityEngine;
+using PlayMode = PrismPulse.UI.PlayMode;
+
+namespace PrismPulse.App
+{
+    /// <summary>
+    /// Connects the rules, the board, the screens, the sound and the save. It owns the current puzzle.
+    /// Nothing else in the game knows about more than its own part.
+    /// </summary>
+    public sealed class GameDirector : MonoBehaviour
+    {
+        [SerializeField] private BoardView _board;
+        [SerializeField] private MonumentView _monument;
+        [SerializeField] private GameUI _ui;
+        [SerializeField] private AudioDirector _audio;
+
+        private readonly Campaign _campaign = new Campaign();
+        private readonly PuzzleMaker _maker = new PuzzleMaker();
+        private readonly StruggleDetector _struggle = new StruggleDetector();
+        private readonly Haptics _haptics = new Haptics();
+
+        private ProgressStore _store;
+        private PlayerProgress _progress;
+        private PuzzleSession _session;
+        private PlayInfo _info;
+        private int _visit;          // changes with every puzzle or restart, so late answers from other threads are dropped
+        private bool _hinting;
+        private int _shardsShown = -1, _shardChapter;
+        private int _litShown;
+        private Rect _view, _viewFrom, _viewTo;
+        private float _viewTime = 1;
+
+        public PuzzleSession Session => _session;
+        public PlayerProgress Progress => _progress;
+        /// <summary>Where the save lives. Tests set another place before Start.</summary>
+        public string SavePath { get; set; }
+
+        private void Awake()
+        {
+            Application.targetFrameRate = 120;
+        }
+
+        private void Start()
+        {
+            _store = new ProgressStore(SavePath ?? Path.Combine(Application.persistentDataPath, "progress.json"));
+            _store.Load(out _progress);
+
+            _ui.Initialize(_progress);
+            _ui.PlayPressed += PlayNext;
+            _ui.NextPressed += PlayFollowing;
+            _ui.LevelChosen += PlayLevel;
+            _ui.DailyChosen += PlayDaily;
+            _ui.EndlessChosen += PlayEndless;
+            _ui.UndoPressed += Undo;
+            _ui.RestartPressed += Restart;
+            _ui.HintPressed += Hint;
+            _ui.LeaveForLaterPressed += LeaveForLater;
+            _ui.SettingsChanged += ApplySettings;
+            _ui.SaveRequested += Save;
+            _ui.ScreenChanged += OnScreen;
+            _ui.ViewportsChanged += OnViewports;
+            _ui.Sound += OnUiSound;
+
+            _board.IsPointerOverUI = _ui.PointerOverUI;
+            _board.MoveRequested += OnMove;
+            _board.TargetsChanged += OnTargets;
+            _board.PieceGrabbed += () => _haptics.Light();
+            _board.IllegalTap += () => { _audio.Play(Sfx.Blocked); _haptics.Light(); };
+            ApplySettings();
+
+            // The first launch goes straight into the first puzzle.
+            if (_progress.IsNewPlayer) PlayLevel(new LevelRef(1, 1));
+            else { _ui.ShowHome(); _audio.PlayMusic(0); }
+        }
+
+        private void Update()
+        {
+            GlideBoard();
+            if (_session == null || _session.Solved || _ui.Screen != UiScreen.Play) return;
+            var offer = _struggle.Tick(Time.unscaledDeltaTime);
+            if (offer != HelpOffer.None) { _ui.Offer(offer); _audio.Play(Sfx.Hint); }
+        }
+
+        private void OnApplicationPause(bool paused) { if (paused) Save(); }
+        private void OnApplicationQuit() => Save();
+        private void Save() { if (_progress != null) _store.Save(_progress); }
+
+        // Starting puzzles
+
+        private void PlayNext()
+        {
+            if (_progress.TryNextLevel(out var level)) PlayLevel(level);
+            else PlayEndless();
+        }
+
+        private void PlayFollowing()
+        {
+            if (_info.Mode == PlayMode.Endless) { PlayEndless(); return; }
+            if (_info.Mode == PlayMode.Level && _progress.TryNextLevel(_info.Level, out var level)) PlayLevel(level);
+            else PlayNext();
+        }
+
+        private void PlayLevel(LevelRef level)
+        {
+            if (!_progress.CanPlay(level)) return;
+            _progress.Visit(level);
+            var data = _campaign.Get(level);
+            Begin(data, PlayInfo.ForLevel(level, data.Par, 0), level.Chapter);
+            _ui.ShowLesson(LessonFor(data));
+        }
+
+        private static string LessonFor(LevelData level)
+        {
+            string line = ChapterCatalog.Lesson(level.Tag, level.Chapter);
+            return string.IsNullOrEmpty(line) ? null : line;
+        }
+
+        private async void PlayDaily(DateTime day)
+        {
+            var level = await Make(_maker.Daily(day));
+            if (level != null) Begin(level, PlayInfo.ForDaily(day, level.Par, 0), 0);
+        }
+
+        private async void PlayEndless()
+        {
+            int step = _progress.EndlessStep;
+            var level = await Make(_maker.Endless(step));
+            if (level == null) return;
+            Begin(level, PlayInfo.ForEndless(step, level.Par, 0), 0);
+            _maker.Prepare(step + 1);
+        }
+
+        /// <summary>Null if the player went somewhere else meanwhile, or if making the puzzle failed.</summary>
+        private async Task<LevelData> Make(Task<LevelData> work)
+        {
+            int visit = ++_visit;
+            try
+            {
+                var level = await work;
+                return this != null && visit == _visit ? level : null;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                return null;
+            }
+        }
+
+        private void Begin(LevelData level, PlayInfo info, int chapter)
+        {
+            _visit++;
+            _hinting = false;
+            _session = new PuzzleSession(level);
+            _info = info;
+            _info.Total = _session.Light.TargetCount;
+            _info.Lit = _session.Light.LitTargets;
+            _litShown = 0;
+            _struggle.Begin(level.Par, _info.Lit, _info.Total, info.Mode != PlayMode.Daily);
+            _monument.Hide();
+            _ui.ShowPlay(_info);
+            _view = _ui.BoardViewport;
+            _viewTime = 1;
+            _board.SetViewport(_view);
+            _board.Show(_session, chapter);
+            _board.InputEnabled = true;
+            _audio.SetCalm(false);
+            _audio.PlayMusic(chapter);
+        }
+
+        // Playing
+
+        private void OnMove(Move move)
+        {
+            if (_session == null) return;
+            int split = Count(PieceKind.Splitter, PieceKind.Prism), mixed = Mixed();
+            if (!_session.TryMove(move)) { _audio.Play(Sfx.Blocked); return; }
+
+            _hinting = false;
+            _board.Apply(move, false);
+            _audio.Play(move.Kind == MoveKind.Turn ? Sfx.Turn : Sfx.Drop);
+            _haptics.Light();
+            if (Mixed() > mixed) _audio.Play(Sfx.Merge);
+            else if (Count(PieceKind.Splitter, PieceKind.Prism) > split) _audio.Play(Sfx.Split);
+
+            _struggle.Moved(_session.Light.LitTargets);
+            Refresh();
+            if (_session.Solved) Finish();
+        }
+
+        private void Undo()
+        {
+            if (_session == null || !_session.TryUndo(out var move)) return;
+            _hinting = false;
+            _board.Apply(move, true);
+            _audio.Play(Sfx.Undo);
+            _struggle.Undone(_session.Light.LitTargets);
+            Refresh();
+        }
+
+        private void Restart()
+        {
+            if (_session == null) return;
+            bool replay = _session.Solved;
+            _visit++;
+            _hinting = false;
+            _session.Restart();
+            _litShown = 0;
+            Refresh();
+            if (replay)
+            {
+                _struggle.Begin(_info.Par, _info.Lit, _info.Total, _info.Mode != PlayMode.Daily);
+                _ui.ShowPlay(_info);
+                _audio.SetCalm(false);
+            }
+            else _struggle.Restarted(_info.Lit);
+            _board.Rebuild();
+            _board.InputEnabled = true;
+            _audio.Play(Sfx.Undo);
+        }
+
+        private async void Hint()
+        {
+            if (_session == null || _session.Solved || _hinting) return;
+            _hinting = true;
+            int visit = _visit, moves = _session.Moves;
+            var session = _session;
+            var move = await _maker.Hint(session.Board);
+            // The player moved on while the solver was thinking.
+            if (this == null || visit != _visit || !_hinting || session.Solved || session.Moves != moves) return;
+            _hinting = false;
+            if (move == null) { _ui.ShowLesson(HintFallback); return; }
+            session.CountHint();
+            _struggle.HintTaken();
+            _board.ShowHint(move.Value);
+            _audio.Play(Sfx.Hint);
+        }
+
+        private const string HintFallback = "This one got tangled. Restart is free, and hints work best from there.";
+
+        private void LeaveForLater()
+        {
+            if (_session == null) return;
+            if (_info.Mode == PlayMode.Endless) { _progress.SkipEndless(); Save(); PlayEndless(); return; }
+            if (_info.Mode != PlayMode.Level) return;
+            _progress.LeaveForLater(_info.Level);
+            Save();
+            PlayFollowing();
+        }
+
+        private void Refresh()
+        {
+            _info.Moves = _session.Moves;
+            _info.Lit = _session.Light.LitTargets;
+            _info.CanUndo = _session.CanUndo;
+            _ui.UpdatePlay(_info);
+        }
+
+        private void Finish()
+        {
+            _struggle.Finished();
+            _ui.ClearOffer();
+            _ui.ShowLesson(null);
+            _board.InputEnabled = false;
+
+            int stars = _session.Stars;
+            var gain = default(SolveGain);
+            switch (_info.Mode)
+            {
+                case PlayMode.Level: gain = _progress.RecordSolve(_info.Level, _session.Moves, stars); break;
+                case PlayMode.Daily: gain = _progress.RecordDaily(_info.Day, _session.Moves, stars); break;
+                case PlayMode.Endless: _progress.RecordEndless(_info.Step); break;
+            }
+            Save();
+
+            var solved = new SolvedInfo { Play = _info, Stars = stars, Gain = gain };
+            int visit = _visit;
+            _audio.SetCalm(true);
+            _audio.Play(Sfx.Solved);
+            _haptics.Success();
+            _board.PlaySolved(() =>
+            {
+                if (visit == _visit && _ui.Screen == UiScreen.Play) _ui.ShowSolved(solved);
+            });
+        }
+
+        // How many split points carry light, and how many pieces send out mixed colours. Only used to choose a sound.
+        private int Count(PieceKind a, PieceKind b)
+        {
+            int n = 0;
+            var cells = _session.Board.Cells;
+            for (int i = 0; i < cells.Length; i++)
+                if ((cells[i].Kind == a || cells[i].Kind == b) && _session.Light.Arriving[i] != LightColor.None) n++;
+            return n;
+        }
+
+        private int Mixed()
+        {
+            int n = 0;
+            var cells = _session.Board.Cells;
+            for (int i = 0; i < cells.Length; i++)
+            {
+                if (cells[i].IsEmpty) continue;
+                LightColor all = _session.Light.Arriving[i], one = LightColor.None;
+                for (int d = 0; d < 8; d++) if (_session.Light.In[i * 8 + d] == all) one = all;
+                if (all != one) n++;
+            }
+            return n;
+        }
+
+        // Screens, sound, settings
+
+        private void OnTargets(int lit, int total)
+        {
+            if (lit > _litShown) { _audio.PlayTargetLit(lit, total); _haptics.Medium(); _ui.ClearOffer(); }
+            else if (lit < _litShown) _audio.Play(Sfx.TargetLost);
+            _litShown = lit;
+        }
+
+        private void OnScreen(UiScreen screen)
+        {
+            bool puzzle = screen == UiScreen.Play || screen == UiScreen.Solved;
+            if (!puzzle && _session != null)
+            {
+                _visit++;
+                _session = null;
+                _board.Hide();
+                _audio.SetCalm(false);
+            }
+            if (screen == UiScreen.Home || screen == UiScreen.ChapterFinished) ShowMonument(screen == UiScreen.ChapterFinished);
+            else _monument.Hide();
+            if (screen == UiScreen.Home) { _audio.PlayMusic(0); Save(); }
+        }
+
+        private void ShowMonument(bool finished)
+        {
+            int chapter = finished ? _ui.Chapter : _progress.CurrentChapter;
+            int lit = _progress.ShardsIn(chapter);
+            int fresh = finished ? lit : _shardChapter == chapter && _shardsShown >= 0 ? Mathf.Max(0, lit - _shardsShown) : 0;
+            _monument.Show(chapter, lit, fresh, _ui.MonumentViewport);
+            _shardChapter = chapter;
+            _shardsShown = lit;
+        }
+
+        private void OnViewports()
+        {
+            if (_session != null) MoveBoard(_ui.BoardViewport);
+            if (_ui.Screen == UiScreen.Home || _ui.Screen == UiScreen.ChapterFinished)
+                _monument.Show(_shardChapter > 0 ? _shardChapter : _progress.CurrentChapter, Mathf.Max(0, _shardsShown), 0, _ui.MonumentViewport);
+        }
+
+        // Glides to make room for the solved sheet. Anything else, such as a rotated phone, is followed at once.
+        private void MoveBoard(Rect to)
+        {
+            bool glide = _ui.Screen == UiScreen.Solved && !_progress.Settings.ReducedMotion;
+            _viewFrom = _view;
+            _viewTo = to;
+            _viewTime = glide ? 0 : 1;
+            if (!glide) _board.SetViewport(_view = to);
+        }
+
+        private void GlideBoard()
+        {
+            if (_viewTime >= 1 || _session == null) return;
+            _viewTime = Mathf.Min(1, _viewTime + Time.unscaledDeltaTime / 0.4f);
+            float t = 1 - Mathf.Pow(1 - _viewTime, 3);
+            _view = new Rect(Vector2.Lerp(_viewFrom.position, _viewTo.position, t), Vector2.Lerp(_viewFrom.size, _viewTo.size, t));
+            _board.SetViewport(_view);
+        }
+
+        private void OnUiSound(UiSound sound)
+        {
+            switch (sound)
+            {
+                case UiSound.Back: _audio.Play(Sfx.UiBack); break;
+                case UiSound.Shard: _audio.Play(Sfx.ShardLit); _haptics.Medium(); break;
+                case UiSound.StoryCard: _audio.Play(Sfx.StoryCard); break;
+                case UiSound.ChapterDone: _audio.SetCalm(true); _audio.Play(Sfx.ChapterDone); _haptics.Success(); break;
+                default: _audio.Play(Sfx.UiTap); break;
+            }
+        }
+
+        private void ApplySettings()
+        {
+            var s = _progress.Settings;
+            _audio.MusicVolume = s.Music;
+            _audio.SoundVolume = s.Sound;
+            _haptics.Enabled = s.Haptics;
+            _board.ColorSymbols = s.ColorSymbols;
+            _board.ReducedMotion = s.ReducedMotion;
+            _monument.ReducedMotion = s.ReducedMotion;
+        }
+    }
+}
