@@ -1,0 +1,1 @@
+{ "name": "PrismPulse.App.Editor", "rootNamespace": "PrismPulse.App.Editor", "references": ["PrismPulse.App", "PrismPulse.Core", "PrismPulse.Meta", "PrismPulse.Board", "PrismPulse.UI", "PrismPulse.Audio", "Unity.InputSystem"], "includePlatforms": ["Editor"] }

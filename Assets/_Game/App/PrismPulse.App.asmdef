@@ -1,0 +1,1 @@
+{ "name": "PrismPulse.App", "rootNamespace": "PrismPulse.App", "references": ["PrismPulse.Core", "PrismPulse.Meta", "PrismPulse.Board", "PrismPulse.UI", "PrismPulse.Audio"], "autoReferenced": true }
