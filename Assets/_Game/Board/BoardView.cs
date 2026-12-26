@@ -563,7 +563,7 @@ namespace PrismPulse.Board
             var theme = _stage.Theme;
             _slate.SetVector(BaseId, Palette.Linear(theme.Slate));
             _rim.SetVector(BaseId, Palette.Linear(theme.Rim));
-            _socketGlow.SetVector(ColorId, Palette.Linear(Color.Lerp(theme.Studio, Color.white, 0.25f)) * 0.30f);
+            _socketGlow.SetVector(ColorId, Palette.Linear(Color.Lerp(theme.Studio, Color.white, 0.25f)) * 0.42f);
             Shader.SetGlobalVector(WaveColorId, Palette.Linear(Color.Lerp(theme.Studio, Color.white, 0.5f)));
         }
 

@@ -13,7 +13,7 @@ Mounts/MountFixed|MountFixed|Frame|-0.4100 0.0060 -0.4100 0.4100 0.1500 0.4100 0
 Mounts/MountCarry|MountCarry|Frame|-0.4270 0.0060 -0.4270 0.4270 0.1200 0.4270 0.0000 0.0000 0.0032
 Mounts/MountCarryTurn|MountCarryTurn|Frame,Glow|-0.4270 0.0060 -0.4270 0.4270 0.1200 0.4270 -0.0000 0.0000 0.0016
 Board/Tile|Tile|Frame,Stone|-0.5000 -0.1200 -0.5000 0.5000 0.0000 0.5000 -0.0000 -0.0000 -0.0000
-Board/Socket|Socket|Frame,Glow|-0.4740 0.0040 -0.4740 0.4740 0.0260 0.4740 0.0000 0.0000 0.0000
+Board/Socket|Socket|Frame,Glow|-0.4700 0.0040 -0.4700 0.4700 0.0220 0.4700 0.0000 -0.0000 -0.0000
 Board/Edge|Edge|Frame|-0.5000 -0.1200 0.5040 0.5000 0.0300 0.6200 0.0000 0.3084 0.0002
 Board/Corner|Corner|Frame|0.5000 -0.1200 0.5000 0.6200 0.0300 0.6200 0.0464 0.0464 0.0255
 Monuments/Monument01|Base|Frame,Glow,Mirror,Stone|-0.6187 0.0000 -0.6187 0.6187 0.8700 0.6187 0.0000 -0.0000 -0.0000

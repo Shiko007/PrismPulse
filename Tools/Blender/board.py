@@ -54,9 +54,11 @@ def tile():
 
 
 def socket():
+    """An empty place: the outline of the scalloped mount that fits here, with its hub."""
     m = Model("Socket")
-    m.ring(circle(.474, 48), circle(.434, 48), .004, .016, "Frame", .004)
-    m.ring(circle(.461, 40), circle(.447, 40), .019, .026, "Glow", .002)
+    m.ring(_scallop(56, 8, .438, .032), _scallop(56, 8, .414, .032), .012, .022, "Glow", .003)
+    m.ring(circle(.160, 16), circle(.120, 16), .004, .012, "Frame", .003)
+    m.ring(circle(.148, 16), circle(.132, 16), .014, .021, "Glow", .002)
     return m
 
 

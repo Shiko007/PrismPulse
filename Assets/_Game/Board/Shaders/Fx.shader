@@ -189,7 +189,7 @@ Shader "PrismPulse/Fx"
                 if (kind == SOCKET)
                 {
                     // Where a held piece may go. value 1 = it would land here
-                    float rr = r - 0.88;
+                    float rr = r - 0.83 - 0.06 * cos(8 * atan2(p.y, p.x)); // the scalloped shape of a movable mount
                     float d = abs(rr);
                     half ring = exp(-d * d * lerp(900, 300, value));
                     half fill = saturate(-rr * 5) * (0.06h + 0.16h * value);

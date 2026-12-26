@@ -157,7 +157,7 @@ namespace PrismPulse.Meta
             ["teach:mixing"] = "Colours that meet in a crystal add up. Red and blue make magenta.",
             ["teach:lamp"] = "A lamp on a round mount turns too. Tap it.",
             ["teach:filter"] = "Coloured glass lets only its own colour through. White light holds them all.",
-            ["teach:carry"] = "Drag the piece from its glowing ring to the other ring.",
+            ["teach:carry"] = "Drag the piece to the empty gear.",
             ["teach:swap"] = "Drag a piece onto another one and they change places.",
             ["teach:prism"] = "A prism opens white light into red, green and blue.",
             ["teach:prism-join"] = "A prism also works backwards: red, green and blue become white.",
