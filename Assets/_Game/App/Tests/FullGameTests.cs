@@ -127,8 +127,7 @@ namespace PrismPulse.App.Tests
             Assert.IsEmpty(_problems, string.Join("\n", _problems));
         }
 
-        /// <summary>One word may never break, and no line of the play screen may leave the picture.</summary>
-        // The colour legend is on every level: whole, on the screen and clear of the board.
+        /// <summary>The colour legend is on every level: whole, on the screen and clear of the board.</summary>
         private void CheckLegend(string level)
         {
             var legend = _rig.Find<VisualElement>("legend");
@@ -140,6 +139,7 @@ namespace PrismPulse.App.Tests
                 if (r.worldBound.width < 60 || r.worldBound.xMin < screen.xMin || r.worldBound.xMax > screen.xMax || r.worldBound.Overlaps(board)) _problems.Add($"{level}: the legend for {r.Result} is at {r.worldBound}");
         }
 
+        /// <summary>One word may never break, and no line of the play screen may leave the picture.</summary>
         private void CheckLabels(string level)
         {
             foreach (string name in new[] { "playUndoText", "playRestartText", "playHintText", "playMoves" })
