@@ -55,11 +55,6 @@ Thumbs.db
 # TextMeshPro
 /Assets/TextMesh Pro/
 
-# Firebase SDK (imported via .unitypackage, too large for git)
-/Assets/Firebase/
-/Assets/ExternalDependencyManager/
-/Assets/Editor Default Resources/Firebase/
-
 # Plastic SCM
 ignore.conf
 *.private.0
