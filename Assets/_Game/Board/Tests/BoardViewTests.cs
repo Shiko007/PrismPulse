@@ -271,6 +271,22 @@ namespace PrismPulse.Board.Tests
             Assert.AreEqual(Cell(2, 3), _moves[0].From);
         }
 
+        [Test]
+        public void ShadersCompileForIos()
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/_Game/Board/Shaders" }))
+            {
+                var shader = AssetDatabase.LoadAssetAtPath<Shader>(AssetDatabase.GUIDToAssetPath(guid));
+                var data = ShaderUtil.GetShaderData(shader).GetSubshader(0);
+                for (int p = 0; p < data.PassCount; p++)
+                    foreach (var stage in new[] { UnityEditor.Rendering.ShaderType.Vertex, UnityEditor.Rendering.ShaderType.Fragment })
+                    {
+                        var result = data.GetPass(p).CompileVariant(stage, new string[0], UnityEditor.Rendering.ShaderCompilerPlatform.Metal, BuildTarget.iOS);
+                        Assert.IsTrue(result.Success, $"{shader.name} pass {p} {stage}: {(result.Messages.Length > 0 ? result.Messages[0].message : "")}");
+                    }
+            }
+        }
+
         [UnityTest, Explicit("Prints timings")]
         public IEnumerator Performance()
         {

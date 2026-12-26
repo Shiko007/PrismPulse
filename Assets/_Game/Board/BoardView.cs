@@ -572,7 +572,7 @@ namespace PrismPulse.Board
                 {
                     float size = satisfied ? 0.85f : piece.Kind == PieceKind.Source ? 0.62f : 0.5f;
                     var light = piece.Kind == PieceKind.Filter ? piece.Shown & piece.Color : piece.Shown;
-                    _fx.Add(FxKind.Flare, ground + new Vector3(0, BeamLayer.Height + lift, 0), size, Palette.Light(light, light == LightColor.White ? 0.45f : 0.75f), 0, 0, _flareAt[i]);
+                    _fx.Add(FxKind.Flare, ground + new Vector3(0, BeamLayer.Height + lift, 0), size, Palette.Light(light, light == LightColor.White ? 0.28f : 0.7f), 0, 0, _flareAt[i]);
                 }
                 Marks(board, i, piece, ground, lift, s);
             }
