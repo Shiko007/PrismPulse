@@ -166,7 +166,6 @@ namespace PrismPulse.Board
             var size = InFront(1, 1, VeilDistance) * 2.1f;
             _veil.transform.SetPositionAndRotation(view.position + view.forward * VeilDistance, view.rotation);
             _veil.transform.localScale = new Vector3(size.x, size.y, 1);
-            _stage.Paint(_veilMaterial);
             _veilMaterial.SetFloat(AlphaId, Mathf.SmoothStep(0, 1, _age / VeilTime));
 
             if (_sparks.Count == 0) return;

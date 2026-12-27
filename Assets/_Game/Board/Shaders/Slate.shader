@@ -32,9 +32,9 @@ Shader "PrismPulse/Slate"
                 // Bevels facing the viewer's light get a thin sheen, so tiles read as separate stones.
                 half3 r = reflect(-i.v, n);
                 half f = pow(1 - saturate(dot(n, i.v)), 4);
-                c += StudioEnv(r) * (0.025h + 0.25h * f);
+                c += StudioEnv(r) * (0.14h * f + 0.12h * saturate(1 - n.y));
                 c *= 1 - 0.75h * saturate(pool.a);
-                c += pool.rgb * (base * 5.0h + 0.05h) * _Receive * saturate(0.55h + 0.45h * n.y);
+                c += pool.rgb * (base * 5.0h + 0.09h) * _Receive * saturate(0.55h + 0.45h * n.y);
                 c += BoardWave(i.ws) * (base * 6 + 0.04h);
                 return half4(c, 1);
             }

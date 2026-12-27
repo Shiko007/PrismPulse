@@ -7,16 +7,13 @@ namespace PrismPulse.Board
     public sealed class BoardStage : MonoBehaviour
     {
         [SerializeField] internal Camera _camera;
-        [SerializeField] internal MeshRenderer _background;
         [SerializeField] internal ThemeLibrary _themes;
         [SerializeField] internal float _pitch = 68;
         [SerializeField] internal float _fieldOfView = 26;
 
         private static readonly int TimeId = Shader.PropertyToID("_BoardTime"), FlowId = Shader.PropertyToID("_BoardFlow");
         private static readonly int EnvLowId = Shader.PropertyToID("_EnvLow"), EnvHighId = Shader.PropertyToID("_EnvHigh"), EnvBoxId = Shader.PropertyToID("_EnvBox");
-        private static readonly int TopId = Shader.PropertyToID("_Top"), BottomId = Shader.PropertyToID("_Bottom"), GlowAId = Shader.PropertyToID("_GlowA"), GlowBId = Shader.PropertyToID("_GlowB");
 
-        private Material _backgroundMaterial;
         private ChapterTheme _from, _to, _now;
         private float _blend = 1;
         private bool _hasTheme;
@@ -61,34 +58,15 @@ namespace PrismPulse.Board
         {
             t = Mathf.SmoothStep(0, 1, t);
             _now = _to;
-            _now.Top = Color.Lerp(_from.Top, _to.Top, t);
-            _now.Bottom = Color.Lerp(_from.Bottom, _to.Bottom, t);
-            _now.GlowA = Color.Lerp(_from.GlowA, _to.GlowA, t);
-            _now.GlowB = Color.Lerp(_from.GlowB, _to.GlowB, t);
             _now.Slate = Color.Lerp(_from.Slate, _to.Slate, t);
             _now.Rim = Color.Lerp(_from.Rim, _to.Rim, t);
             _now.Studio = Color.Lerp(_from.Studio, _to.Studio, t);
             ThemeVersion++;
 
-            if (_backgroundMaterial == null)
-            {
-                _backgroundMaterial = new Material(_background.sharedMaterial) { hideFlags = HideFlags.HideAndDontSave };
-                _background.sharedMaterial = _backgroundMaterial;
-            }
-            Paint(_backgroundMaterial);
             var studio = Palette.Linear(_now.Studio);
             Shader.SetGlobalVector(EnvLowId, studio * 0.10f);
             Shader.SetGlobalVector(EnvHighId, studio * 0.55f);
             Shader.SetGlobalVector(EnvBoxId, Vector4.Lerp(studio, Vector4.one, 0.55f) * 0.9f);
-        }
-
-        /// <summary>Give a material the colours of the empty stage.</summary>
-        internal void Paint(Material material)
-        {
-            material.SetVector(TopId, Palette.Linear(_now.Top));
-            material.SetVector(BottomId, Palette.Linear(_now.Bottom));
-            material.SetVector(GlowAId, Palette.Linear(_now.GlowA));
-            material.SetVector(GlowBId, Palette.Linear(_now.GlowB));
         }
 
         /// <summary>
@@ -130,11 +108,6 @@ namespace PrismPulse.Board
         internal void Shake(Vector2 offset, float roll)
         {
             if (_placed) _camera.transform.SetPositionAndRotation(_restAt - _rest * new Vector3(offset.x, offset.y, 0), _rest * Quaternion.Euler(0, 0, roll));
-        }
-
-        private void OnDestroy()
-        {
-            if (_backgroundMaterial != null) DestroyImmediate(_backgroundMaterial);
         }
     }
 }

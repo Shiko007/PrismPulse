@@ -70,6 +70,7 @@ namespace PrismPulse.Board.Editor
             l.Stone = Mat("Stone", "Slate", ("_Base", new Vector4(0.055f, 0.058f, 0.080f, 1)), ("_Checker", 0f), ("_Receive", 0.8f));
             l.Slate = Mat("Slate", "Slate", ("_Base", new Vector4(0.02f, 0.024f, 0.045f, 1)), ("_Checker", 0.09f), ("_Receive", 1f));
             l.Glass = Mat("Glass", "Glass", ("_Tint", new Vector4(0.55f, 0.72f, 1f, 0.16f)));
+            l.Base = Mat("Base", "Base");
             l.Glow = Mat("Glow", "Glow", ("_Color", new Vector4(0.02f, 0.024f, 0.04f, 1)));
             l.SocketGlow = Mat("SocketGlow", "Glow", ("_Color", new Vector4(0.10f, 0.14f, 0.24f, 1)));
             l.MountGlow = Mat("MountGlow", "Glow", ("_Color", new Vector4(0.24f, 0.29f, 0.40f, 1)));
@@ -104,17 +105,17 @@ namespace PrismPulse.Board.Editor
 
         private static ChapterTheme[] Themes() => new[]
         {
-            Theme("Home", "0E1030", "05050F", "2A1F66", "0C2F4A", "2A2F4C", "232842", "8FA2E8", "5B7BFF", "FF7AD9"),
-            Theme("First Light", "10122E", "06060F", "4A2A2E", "15225C", "2C2F4A", "272A42", "A5A8E0", "FF8A3D", "FFE08A"),
-            Theme("Two Ways", "08182E", "03070F", "0E4560", "1B2466", "22344C", "1D2C42", "86B4E6", "2F8CFF", "7CF0FF"),
-            Theme("Mixing", "1B0E33", "08040F", "57206A", "202070", "352B50", "2D2446", "B896EC", "FF4FA8", "7A6BFF"),
-            Theme("Stained Glass", "250C20", "0B0409", "66222E", "3A1A5C", "3F2A40", "372438", "E29AB8", "FF4A5E", "FFC24A"),
-            Theme("Carry", "0C1C24", "04090C", "1C4A4C", "1E2C54", "2A3A46", "24323E", "93C2CC", "38D6B4", "B6F27A"),
-            Theme("Spectrum", "0B0B16", "030307", "33205E", "0F3B4C", "26283A", "212333", "A6ACCC", "FF4F6A", "4FA0FF"),
-            Theme("Colour Mirrors", "06201F", "020B0B", "0B5A52", "3A2160", "203B40", "1B3338", "82D0C4", "20E0C0", "D06BFF"),
-            Theme("Bent Light", "071A3A", "02060F", "10508A", "10275C", "20334F", "1B2C46", "80B0F2", "2F6BFF", "9FF0FF"),
-            Theme("Light Guides", "0F1D14", "040A06", "2C5024", "0E3F48", "2B3A35", "25332F", "A2CCA8", "4BE06B", "F2F08A"),
-            Theme("Aurora", "081826", "03050C", "0F5A46", "4A1F6E", "253449", "202D40", "90C6D8", "3CF0A0", "B45CFF")
+            Theme("Home", "2A2F4C", "232842", "8FA2E8", "5B7BFF", "FF7AD9"),
+            Theme("First Light", "2C2F4A", "272A42", "A5A8E0", "FF8A3D", "FFE08A"),
+            Theme("Two Ways", "22344C", "1D2C42", "86B4E6", "2F8CFF", "7CF0FF"),
+            Theme("Mixing", "352B50", "2D2446", "B896EC", "FF4FA8", "7A6BFF"),
+            Theme("Stained Glass", "3F2A40", "372438", "E29AB8", "FF4A5E", "FFC24A"),
+            Theme("Carry", "2A3A46", "24323E", "93C2CC", "38D6B4", "B6F27A"),
+            Theme("Spectrum", "26283A", "212333", "A6ACCC", "FF4F6A", "4FA0FF"),
+            Theme("Colour Mirrors", "203B40", "1B3338", "82D0C4", "20E0C0", "D06BFF"),
+            Theme("Bent Light", "20334F", "1B2C46", "80B0F2", "2F6BFF", "9FF0FF"),
+            Theme("Light Guides", "2B3A35", "25332F", "A2CCA8", "4BE06B", "F2F08A"),
+            Theme("Aurora", "253449", "202D40", "90C6D8", "3CF0A0", "B45CFF")
         };
 
         private static ChapterTheme Theme(string name, params string[] c)
@@ -122,7 +123,7 @@ namespace PrismPulse.Board.Editor
             Color C(int i) { ColorUtility.TryParseHtmlString("#" + c[i], out var color); return color; }
             return new ChapterTheme
             {
-                Name = name, Bottom = C(0), Top = C(1), GlowA = C(2) * 0.9f, GlowB = C(3) * 0.9f, Slate = Color.Lerp(C(4), Color.black, 0.14f), Rim = C(5), Studio = C(6), MonumentLow = C(7), MonumentHigh = C(8)
+                Name = name, Slate = Color.Lerp(C(0), Color.black, 0.90f), Rim = Color.Lerp(C(1), Color.black, 0.35f), Studio = C(2), MonumentLow = C(3), MonumentHigh = C(4)
             };
         }
 
@@ -188,6 +189,7 @@ namespace PrismPulse.Board.Editor
             if (slots == Slots.Socket && slot == "Glow") return l.SocketGlow;
             if (slots == Slots.Socket && slot == "Stone") return l.Slate;
             if ((slots == Slots.Mount || slots == Slots.MonumentBase) && slot == "Glow") return l.MountGlow;
+            if (slots == Slots.Mount && slot == "Frame") return l.Base;
             if (slots == Slots.Monument && slot == "Glass") return l.Shard;
             if (slots == Slots.Monument && slot == "Glow") return l.ShardCore;
             switch (slot)
@@ -271,9 +273,7 @@ namespace PrismPulse.Board.Editor
             data.requiresColorOption = CameraOverrideOption.Off;
             data.requiresDepthOption = CameraOverrideOption.Off;
 
-            var background = Drawn(Child(cameraObject, "Background"), Fullscreen(), Mat("Background", "Background"));
             stage._camera = camera;
-            stage._background = background;
             stage._themes = library.Themes;
 
             var boardObject = Child(root, "Board");
@@ -314,20 +314,6 @@ namespace PrismPulse.Board.Editor
             var renderer = Quiet(on.AddComponent<MeshRenderer>());
             renderer.sharedMaterial = material;
             return renderer;
-        }
-
-        private static Mesh Fullscreen()
-        {
-            string path = $"{Root}/Rendering/Fullscreen.asset";
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (mesh != null) return mesh;
-            mesh = new Mesh
-            {
-                vertices = new[] { new Vector3(-1, -1, 0), new Vector3(-1, 3, 0), new Vector3(3, -1, 0) }, triangles = new[] { 0, 1, 2 },
-                bounds = new Bounds(Vector3.zero, Vector3.one * 1000)
-            };
-            AssetDatabase.CreateAsset(mesh, path);
-            return mesh;
         }
 
         private static T Asset<T>(string path) where T : ScriptableObject

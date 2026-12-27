@@ -68,6 +68,31 @@ namespace PrismPulse.Board.Tests
             Step(2);
         }
 
+        [UnityTest]
+        public IEnumerator TheMountIsGlassInTheColourOfThePiece()
+        {
+            Show(Level());
+            var library = AssetDatabase.LoadAssetAtPath<PieceLibrary>("Assets/_Game/Board/Data/PieceLibrary.asset");
+            int mounts = 0;
+            foreach (var renderer in _rig.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!renderer.transform.parent.name.StartsWith("Mount")) continue;
+                mounts++;
+                Vector4 glass = Vector4.zero, mount = Vector4.zero;
+                foreach (var part in renderer.transform.parent.parent.GetComponentsInChildren<MeshRenderer>())
+                    foreach (var material in part.sharedMaterials)
+                    {
+                        Assert.AreNotSame(library.Base, material, "every piece needs its own mount glass");
+                        if (material.shader == library.Base.shader) mount = material.GetVector("_Tint");
+                        if (material.shader == library.Glass.shader) glass = material.GetVector("_Tint");
+                    }
+                Assert.Greater(mount.w, 0, renderer.transform.parent.parent.name);
+                if (glass != Vector4.zero) Assert.AreEqual((Vector3)glass, (Vector3)mount, renderer.transform.parent.parent.name);
+            }
+            Assert.AreEqual(4, mounts);
+            yield return null;
+        }
+
         private void Step(float seconds)
         {
             for (float t = 0; t < seconds; t += 1 / 60f)

@@ -56,8 +56,8 @@ Accessible: colour symbols option, reduced motion option, haptics toggle, separa
 
 ## Look
 
-Dark studio, deep indigo to black, matte slate board; bright neon beams with soft bloom are the brightest thing on screen.
-Pieces are clean bevelled geometry: dark metal mount plus clear or coloured glass. Read at a glance on a phone: every kind
+Pure black stage (0, 0, 0 behind board and screens, so an OLED screen switches those pixels off), nearly black board with faint tile edges; bright neon beams with soft bloom are the brightest thing on screen.
+Pieces are clean bevelled geometry: a glass mount in the colour of the piece (clear glass for pieces without a colour), dark inside with bright edges, under clear or coloured glass. Read at a glance on a phone: every kind
 has its own silhouette from above. Turnable pieces have a round mount; fixed ones a square mount with small bolts; sockets are glowing rings
 and carried pieces have a gripped, scalloped mount, with a lit circle around it when they also turn. No flickering surfaces, no parts passing through each other.
 Colours (sRGB): red FF3B4E, green 2EE66B, blue 3D7BFF, yellow FFD23D, magenta FF4FD8, cyan 35E0F0, white F4F7FF.
@@ -72,7 +72,7 @@ Colours (sRGB): red FF3B4E, green 2EE66B, blue 3D7BFF, yellow FFD23D, magenta FF
   Optic only, no mount. Mounts are separate: `Mounts/MountTurn.fbx`, `MountFixed.fbx`, `MountCarry.fbx` (carry pieces may also turn: `MountCarryTurn.fbx`).
   Board: `Board/Tile.fbx`, `Board/Socket.fbx`, `Board/Corner.fbx`, `Board/Edge.fbx` (1 unit long).
   Sculptures: `Monuments/Monument01.fbx` to `Monument10.fbx`, about 2 units tall, children named `Shard_01` to `Shard_12` plus `Base`.
-- Material slot names: `Frame` (dark metal), `Glass` (clear or tinted), `Glow` (emissive, takes the piece colour), `Mirror` (silver), `Stone`.
+- Material slot names: `Frame` (dark metal; on mounts it becomes the `Base` glass), `Glass` (clear or tinted), `Glow` (emissive, takes the piece colour), `Mirror` (silver), `Stone`.
 - Under 1,500 triangles per piece, 6,000 per sculpture. Smooth normals with bevels. No textures needed.
 
 ## Code layout and owners (each agent edits only its own folders)

@@ -3,7 +3,7 @@
   --ink: rgb(244, 246, 255);
   --ink-soft: rgb(186, 190, 220);
   --ink-dim: rgb(150, 155, 192);
-  --night: rgb(9, 9, 24);
+  --night: rgb(0, 0, 0);
   --glass: rgba(140, 150, 255, 0.05);
   --glass-line: rgba(180, 190, 255, 0.13);
   --light: url("../Fonts/Roboto-Light.ttf");
@@ -29,14 +29,14 @@
   transition-duration: 0.22s;
 }
 .screen.on { opacity: 1; visibility: visible; }
-.solid { background-color: rgba(9, 9, 24, 0.95); }
+.solid { background-color: var(--night); }
 .safe { flex-grow: 1; padding: 8px 16px; }
 .row { flex-direction: row; align-items: center; }
 .accent { color: var(--accent); }
 .gone { display: none; }
 .unseen { visibility: hidden; }
 .panel {
-  background-color: rgba(24, 25, 58, 0.90);
+  background-color: rgba(12, 12, 26, 0.92);
   border-width: 1px; border-color: var(--glass-line); border-radius: 20px;
 }
 
@@ -84,7 +84,7 @@
 .list { width: 100%; max-width: 520px; align-self: center; padding-bottom: 24px; }
 
 /* Home */
-.fade { position: absolute; left: 0; right: 0; color: rgb(9, 9, 24); }
+.fade { position: absolute; left: 0; right: 0; color: var(--night); }
 .home-fade-top { top: 0; height: 24%; }
 .home-fade-bottom { bottom: 0; height: 58%; }
 .home-top { flex-direction: row; align-items: center; justify-content: space-between; margin: 0 -8px; flex-shrink: 0; }
@@ -98,8 +98,8 @@
 .home-goal { color: var(--ink); font-size: 16px; -unity-text-align: middle-center; margin: 8px 0 16px 0; }
 .home-play { height: 72px; border-radius: 36px; margin-bottom: 14px; }
 .home-play .primary-text { font-size: 22px; }
-.tile { flex-grow: 1; flex-basis: 0; height: 96px; border-radius: 20px; margin-right: 10px; align-items: center; justify-content: center; background-color: rgba(24, 25, 58, 0.86); border-width: 1px; border-color: var(--glass-line); }
-.tile:hover { background-color: rgba(24, 25, 58, 0.86); }
+.tile { flex-grow: 1; flex-basis: 0; height: 96px; border-radius: 20px; margin-right: 10px; align-items: center; justify-content: center; background-color: rgba(12, 12, 26, 0.90); border-width: 1px; border-color: var(--glass-line); }
+.tile:hover { background-color: rgba(12, 12, 26, 0.90); }
 .tile-last { margin-right: 0; }
 .tile-icon { color: var(--accent); margin-bottom: 6px; }
 .tile-text { font-size: 15px; -unity-font-definition: var(--medium); }
@@ -233,9 +233,9 @@
 .story-lock { width: 18px; height: 18px; color: var(--ink-dim); margin-bottom: 6px; }
 
 /* Story card */
-.card-screen { background-color: rgba(5, 5, 16, 0.82); }
+.card-screen { background-color: rgba(0, 0, 0, 0.84); }
 .card-safe { align-items: center; justify-content: center; }
-.card { width: 100%; max-width: 380px; padding: 28px 26px 22px 26px; border-radius: 28px; align-items: center; background-color: rgb(24, 25, 58); border-width: 1px; border-color: var(--accent); scale: 0.92; transition-property: scale; transition-duration: 0.35s; transition-timing-function: ease-out-back; }
+.card { width: 100%; max-width: 380px; padding: 28px 26px 22px 26px; border-radius: 28px; align-items: center; background-color: rgb(12, 12, 26); border-width: 1px; border-color: var(--accent); scale: 0.92; transition-property: scale; transition-duration: 0.35s; transition-timing-function: ease-out-back; }
 .on .card { scale: 1; }
 .card-motif { width: 104px; height: 104px; margin-bottom: 18px; }
 .card-number { font-size: 14px; -unity-font-definition: var(--medium); -unity-text-align: middle-center; }

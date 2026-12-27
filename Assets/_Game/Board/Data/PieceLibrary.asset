@@ -54,6 +54,7 @@ MonoBehaviour:
   - {fileID: 2128415765276359628, guid: 7b08692aa570c45ffb937047cc3c81e7, type: 3}
   Frame: {fileID: 2100000, guid: f0db57b93d58245db84a292ac8924045, type: 2}
   Glass: {fileID: 2100000, guid: 1acce079a4cc54f66bb637ae918b50bf, type: 2}
+  Base: {fileID: 2100000, guid: 7af094cbe45034bb294b042f8c4e723e, type: 2}
   Glow: {fileID: 2100000, guid: 9f88a6e6b2a914d53944e40e93b029ce, type: 2}
   Mirror: {fileID: 2100000, guid: d95cf19d8e6854e22bde4022e95c36f8, type: 2}
   Stone: {fileID: 2100000, guid: af858c3153f784af1bff609109884868, type: 2}

@@ -3,12 +3,11 @@ using UnityEngine;
 
 namespace PrismPulse.Board
 {
-    /// <summary>The look of one chapter. Beams must stay the brightest thing, so keep every colour here dark.</summary>
+    /// <summary>The look of one chapter. The stage itself is pure black, so an OLED screen switches those pixels off. Beams must stay the brightest thing, so keep every colour here dark.</summary>
     [Serializable]
     public struct ChapterTheme
     {
         public string Name;
-        public Color Top, Bottom, GlowA, GlowB;
         public Color Slate, Rim;
         /// <summary>Tints reflections on metal and glass.</summary>
         public Color Studio;

@@ -7,11 +7,12 @@ namespace PrismPulse.Board
 {
     internal enum Mood : byte { Calm, Wanting, Partial, Satisfied, Spoiled }
 
-    /// <summary>One piece on the board: its model, mount, own glass and glow, and its small motions.</summary>
+    /// <summary>One piece on the board: its model, glass mount, own glass and glow, and its small motions.</summary>
     internal sealed class PieceView
     {
         private const float TurnTime = 0.16f, CarryTime = 0.18f, ShakeTime = 0.32f, PopTime = 0.38f, HopTime = 0.4f;
         private const float HeldHeight = 0.55f, HeldScale = 1.12f;
+        private const float BaseBody = 0.5f; // the mount has the colour of its glass, but hides more of the board
         private static readonly int TintId = Shader.PropertyToID("_Tint"), InnerId = Shader.PropertyToID("_Inner"),
             PulseId = Shader.PropertyToID("_Pulse"), GoneId = Shader.PropertyToID("_Gone"), ColorId = Shader.PropertyToID("_Color");
         private static readonly Vector4 Clear = new Vector4(0.55f, 0.72f, 1f, 0.16f);
@@ -20,7 +21,7 @@ namespace PrismPulse.Board
         public readonly bool CanTurn, CanCarry;
         private readonly GameObject _root;
         private readonly Transform _transform;
-        private readonly Material _glass, _glow;
+        private readonly Material _glass, _base, _glow;
 
         public LightColor Color;
         public byte Link;
@@ -49,6 +50,7 @@ namespace PrismPulse.Board
             _transform = _root.transform;
             _transform.SetParent(parent, false);
             _glass = new Material(library.Glass) { hideFlags = HideFlags.HideAndDontSave };
+            _base = new Material(library.Base) { hideFlags = HideFlags.HideAndDontSave };
             _glow = new Material(library.Glow) { hideFlags = HideFlags.HideAndDontSave };
 
             var model = library.Piece(kind);
@@ -63,7 +65,7 @@ namespace PrismPulse.Board
             {
                 renderer.GetSharedMaterials(materials);
                 for (int i = 0; i < materials.Count; i++)
-                    materials[i] = materials[i] == library.Glass ? _glass : materials[i] == library.Glow ? _glow : materials[i];
+                    materials[i] = materials[i] == library.Glass ? _glass : materials[i] == library.Base ? _base : materials[i] == library.Glow ? _glow : materials[i];
                 renderer.SetSharedMaterials(materials);
             }
         }
@@ -92,7 +94,9 @@ namespace PrismPulse.Board
             _blown = 0;
             Shown = LightColor.None;
             Mood = Kind == PieceKind.Target ? Mood.Wanting : Mood.Calm;
-            _glass.SetVector(TintId, GlassTint());
+            var tint = GlassTint();
+            _glass.SetVector(TintId, tint);
+            _base.SetVector(TintId, new Vector4(tint.x, tint.y, tint.z, BaseBody));
             _glass.SetFloat(GoneId, 0);
             Broken = false;
             SetLight(LightColor.None, Mood, true);
@@ -321,6 +325,7 @@ namespace PrismPulse.Board
         public void Destroy()
         {
             Object.DestroyImmediate(_glass);
+            Object.DestroyImmediate(_base);
             Object.DestroyImmediate(_glow);
             Object.DestroyImmediate(_root);
         }
